@@ -13,20 +13,20 @@
   "tripType": "Round trip"
  },
  "lastRun": {
-  "at": "2026-12-09T07:53:19+08:00",
+  "at": "2026-12-09T20:17:28+08:00",
   "status": "ok",
   "message": "Checked LHR 2027-01-16, LHR 2027-01-17, MAN 2027-01-18; MAN 2027-01-18: one-stop check failed (SerpApi error: Google Flights hasn't returned any results for this query.)"
  },
  "usage": {
   "month": "2026-12",
-  "searches": 41
+  "searches": 44
  },
  "routes": {
   "LHR": {
    "latest": {
     "2027-01-16": {
-     "fetchedAt": "2026-12-09T07:53:30+08:00",
-     "searchId": "6b18986f5fa7b729fd0179a4",
+     "fetchedAt": "2026-12-09T20:17:39+08:00",
+     "searchId": "6b1946d8e1055b7fc02ce9af",
      "googleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE2KABqBwgBEgNTSU5yBwgBEgNMSFIaIBIKMjAyNy0wNi0wNSgAagcIARIDTEhScgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
      "mixedSearchId": null,
      "mixedGoogleFlightsUrl": null,
@@ -154,8 +154,8 @@
      ]
     },
     "2027-01-17": {
-     "fetchedAt": "2026-12-09T07:53:45+08:00",
-     "searchId": "6b18987a36807016cc43fb0c",
+     "fetchedAt": "2026-12-09T20:17:50+08:00",
+     "searchId": "6b1946e3d58a7a15efbc13e1",
      "googleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE3KABqBwgBEgNTSU5yBwgBEgNMSFIaIBIKMjAyNy0wNi0wNSgAagcIARIDTEhScgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
      "mixedSearchId": null,
      "mixedGoogleFlightsUrl": null,
@@ -223,6 +223,34 @@
        "stops": 0,
        "layovers": [],
        "price": 1521
+      },
+      {
+       "flightNumber": "SQ318",
+       "airlineCode": "SQ",
+       "airline": "Singapore Airlines",
+       "depAirport": "SIN",
+       "depTime": "2027-01-17 12:45",
+       "arrAirport": "LHR",
+       "arrTime": "2027-01-17 19:10",
+       "durationMin": 865,
+       "aircraft": "Boeing 777",
+       "stops": 0,
+       "layovers": [],
+       "price": 3006
+      },
+      {
+       "flightNumber": "SQ322",
+       "airlineCode": "SQ",
+       "airline": "Singapore Airlines",
+       "depAirport": "SIN",
+       "depTime": "2027-01-17 23:25",
+       "arrAirport": "LHR",
+       "arrTime": "2027-01-18 05:55",
+       "durationMin": 870,
+       "aircraft": "Airbus A380",
+       "stops": 0,
+       "layovers": [],
+       "price": 3006
       }
      ]
     }
@@ -244,8 +272,8 @@
   "MAN": {
    "latest": {
     "2027-01-18": {
-     "fetchedAt": "2026-12-09T07:54:13+08:00",
-     "searchId": "6b18988926e01974459a2afd",
+     "fetchedAt": "2026-12-09T20:18:36+08:00",
+     "searchId": "6b1946ee6f082bca02fa94f2",
      "googleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE4KABqBwgBEgNTSU5yBwgBEgNNQU4aIBIKMjAyNy0wNi0wNSgAagcIARIDTUFOcgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
      "mixedSearchId": "6b176f4945e4228f5ad93d3a",
      "mixedGoogleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE4KAFqBwgBEgNTSU5yBwgBEgNNQU4aIBIKMjAyNy0wNi0wNSgBagcIARIDTUFOcgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
@@ -417,21 +445,6 @@
        ],
        "price": 1468,
        "fetchedAt": "2026-12-08T10:45:45+08:00"
-      },
-      {
-       "flightNumber": "SQ302",
-       "airlineCode": "SQ",
-       "airline": "Singapore Airlines",
-       "depAirport": "SIN",
-       "depTime": "2027-01-18 02:10",
-       "arrAirport": "MAN",
-       "arrTime": "2027-01-18 08:35",
-       "durationMin": 865,
-       "aircraft": "Airbus A350",
-       "stops": 0,
-       "layovers": [],
-       "price": 1773,
-       "fetchedAt": "2026-12-09T07:53:59+08:00"
       }
      ]
     }
@@ -4888,6 +4901,46 @@
    "p": {
     "SQ302": 1773
    }
+  },
+  {
+   "t": "2026-12-09T20:17:39+08:00",
+   "route": "LHR",
+   "d": "2027-01-16",
+   "r": "2027-06-05",
+   "id": "6b1946d8e1055b7fc02ce9af",
+   "p": {
+    "QF1": 1065,
+    "QF219": 1369,
+    "BA16": 1379,
+    "BA12": 1521,
+    "SQ308": 1893,
+    "SQ318": 1893,
+    "SQ322": 2093,
+    "SQ306": 2593
+   }
+  },
+  {
+   "t": "2026-12-09T20:17:50+08:00",
+   "route": "LHR",
+   "d": "2027-01-17",
+   "r": "2027-06-05",
+   "id": "6b1946e3d58a7a15efbc13e1",
+   "p": {
+    "QF1": 1065,
+    "QF219": 1237,
+    "BA12": 1379,
+    "BA16": 1521,
+    "SQ318": 3006,
+    "SQ322": 3006
+   }
+  },
+  {
+   "t": "2026-12-09T20:18:36+08:00",
+   "route": "MAN",
+   "d": "2027-01-18",
+   "r": "2027-06-05",
+   "id": "6b1946ee6f082bca02fa94f2",
+   "p": {}
   }
  ]
 }
