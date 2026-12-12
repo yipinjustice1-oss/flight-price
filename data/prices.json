@@ -13,20 +13,20 @@
   "tripType": "Round trip"
  },
  "lastRun": {
-  "at": "2026-12-11T14:21:58+08:00",
+  "at": "2026-12-12T14:19:25+08:00",
   "status": "ok",
   "message": "Checked LHR 2027-01-16, LHR 2027-01-17, MAN 2027-01-18"
  },
  "usage": {
   "month": "2026-12",
-  "searches": 52
+  "searches": 56
  },
  "routes": {
   "LHR": {
    "latest": {
     "2027-01-16": {
-     "fetchedAt": "2026-12-11T14:22:05+08:00",
-     "searchId": "6b1b9686691fe06bafd1674a",
+     "fetchedAt": "2026-12-12T14:19:31+08:00",
+     "searchId": "6b1ce76d0bbc385e56cb69b5",
      "googleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE2KABqBwgBEgNTSU5yBwgBEgNMSFIaIBIKMjAyNy0wNi0wNSgAagcIARIDTEhScgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
      "mixedSearchId": null,
      "mixedGoogleFlightsUrl": null,
@@ -107,7 +107,7 @@
        "aircraft": "Boeing 777",
        "stops": 0,
        "layovers": [],
-       "price": 3537
+       "price": 3536
       },
       {
        "flightNumber": "SQ322",
@@ -121,13 +121,13 @@
        "aircraft": "Airbus A380",
        "stops": 0,
        "layovers": [],
-       "price": 3537
+       "price": 3536
       }
      ]
     },
     "2027-01-17": {
-     "fetchedAt": "2026-12-11T14:22:15+08:00",
-     "searchId": "6b1b968d85f8c6dc9c228255",
+     "fetchedAt": "2026-12-12T14:19:35+08:00",
+     "searchId": "6b1ce77337ff8d1f1f362a0d",
      "googleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE3KABqBwgBEgNTSU5yBwgBEgNMSFIaIBIKMjAyNy0wNi0wNSgAagcIARIDTEhScgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
      "mixedSearchId": null,
      "mixedGoogleFlightsUrl": null,
@@ -180,7 +180,7 @@
        "aircraft": "Airbus A380",
        "stops": 0,
        "layovers": [],
-       "price": 1282
+       "price": 1379
       },
       {
        "flightNumber": "BA16",
@@ -197,20 +197,6 @@
        "price": 1521
       },
       {
-       "flightNumber": "SQ322",
-       "airlineCode": "SQ",
-       "airline": "Singapore Airlines",
-       "depAirport": "SIN",
-       "depTime": "2027-01-17 23:25",
-       "arrAirport": "LHR",
-       "arrTime": "2027-01-18 05:55",
-       "durationMin": 870,
-       "aircraft": "Airbus A380",
-       "stops": 0,
-       "layovers": [],
-       "price": 3007
-      },
-      {
        "flightNumber": "SQ318",
        "airlineCode": "SQ",
        "airline": "Singapore Airlines",
@@ -222,7 +208,49 @@
        "aircraft": "Boeing 777",
        "stops": 0,
        "layovers": [],
-       "price": 3537
+       "price": 1650
+      },
+      {
+       "flightNumber": "SQ322",
+       "airlineCode": "SQ",
+       "airline": "Singapore Airlines",
+       "depAirport": "SIN",
+       "depTime": "2027-01-17 23:25",
+       "arrAirport": "LHR",
+       "arrTime": "2027-01-18 05:55",
+       "durationMin": 870,
+       "aircraft": "Airbus A380",
+       "stops": 0,
+       "layovers": [],
+       "price": 1650
+      },
+      {
+       "flightNumber": "SQ306",
+       "airlineCode": "SQ",
+       "airline": "Singapore Airlines",
+       "depAirport": "SIN",
+       "depTime": "2027-01-17 01:10",
+       "arrAirport": "LHR",
+       "arrTime": "2027-01-17 07:40",
+       "durationMin": 870,
+       "aircraft": "Airbus A350",
+       "stops": 0,
+       "layovers": [],
+       "price": 1706
+      },
+      {
+       "flightNumber": "SQ308",
+       "airlineCode": "SQ",
+       "airline": "Singapore Airlines",
+       "depAirport": "SIN",
+       "depTime": "2027-01-17 09:00",
+       "arrAirport": "LHR",
+       "arrTime": "2027-01-17 15:20",
+       "durationMin": 860,
+       "aircraft": "Airbus A380",
+       "stops": 0,
+       "layovers": [],
+       "price": 1914
       }
      ]
     }
@@ -244,12 +272,12 @@
   "MAN": {
    "latest": {
     "2027-01-18": {
-     "fetchedAt": "2026-12-11T14:22:51+08:00",
-     "searchId": "6b1b9698236d4c4a70d24224",
+     "fetchedAt": "2026-12-12T14:19:58+08:00",
+     "searchId": "6b1ce7772106d408b958a6a1",
      "googleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE4KABqBwgBEgNTSU5yBwgBEgNNQU4aIBIKMjAyNy0wNi0wNSgAagcIARIDTUFOcgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
-     "mixedSearchId": "6b1b96a20c3a08b151e5552f",
+     "mixedSearchId": "6b1ce78893469591f7cda5d1",
      "mixedGoogleFlightsUrl": "https://www.google.com/travel/flights?hl=en&gl=sg&curr=SGD&tfs=CBwQAhogEgoyMDI3LTAxLTE4KAFqBwgBEgNTSU5yBwgBEgNNQU4aIBIKMjAyNy0wNi0wNSgBagcIARIDTUFOcgcIARIDU0lOQAFIAXABmAEB&tfu=EgIIAQ",
-     "mixedFetchedAt": "2026-12-11T14:22:51+08:00",
+     "mixedFetchedAt": "2026-12-12T14:19:58+08:00",
      "returnDate": "2027-06-05",
      "priceInsights": {
       "lowestPrice": null,
@@ -258,26 +286,6 @@
       "history": []
      },
      "flights": [
-      {
-       "flightNumber": "QR945+QR27",
-       "airlineCode": "QR",
-       "airline": "Qatar Airways",
-       "depAirport": "SIN",
-       "depTime": "2027-01-18 03:15",
-       "arrAirport": "MAN",
-       "arrTime": "2027-01-18 12:20",
-       "durationMin": 1025,
-       "aircraft": "Airbus A350",
-       "stops": 1,
-       "layovers": [
-        {
-         "airport": "DOH",
-         "durationMin": 90
-        }
-       ],
-       "price": 1172,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
-      },
       {
        "flightNumber": "LX177+LX390",
        "airlineCode": "LX",
@@ -295,8 +303,8 @@
          "durationMin": 60
         }
        ],
-       "price": 1196,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
+       "price": 1194,
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
       },
       {
        "flightNumber": "EK349+EK17",
@@ -316,7 +324,27 @@
         }
        ],
        "price": 1226,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
+      },
+      {
+       "flightNumber": "QR945+QR27",
+       "airlineCode": "QR",
+       "airline": "Qatar Airways",
+       "depAirport": "SIN",
+       "depTime": "2027-01-18 03:15",
+       "arrAirport": "MAN",
+       "arrTime": "2027-01-18 12:20",
+       "durationMin": 1025,
+       "aircraft": "Airbus A350",
+       "stops": 1,
+       "layovers": [
+        {
+         "airport": "DOH",
+         "durationMin": 90
+        }
+       ],
+       "price": 1239,
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
       },
       {
        "flightNumber": "QR943+QR23",
@@ -335,8 +363,8 @@
          "durationMin": 100
         }
        ],
-       "price": 1238,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
+       "price": 1239,
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
       },
       {
        "flightNumber": "QR947+QR21",
@@ -355,8 +383,8 @@
          "durationMin": 130
         }
        ],
-       "price": 1238,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
+       "price": 1239,
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
       },
       {
        "flightNumber": "EY499+EY77",
@@ -376,27 +404,7 @@
         }
        ],
        "price": 1277,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
-      },
-      {
-       "flightNumber": "KL836+KL1031",
-       "airlineCode": "KL",
-       "airline": "KLM",
-       "depAirport": "SIN",
-       "depTime": "2027-01-18 01:40",
-       "arrAirport": "MAN",
-       "arrTime": "2027-01-18 10:05",
-       "durationMin": 985,
-       "aircraft": "Boeing 777",
-       "stops": 1,
-       "layovers": [
-        {
-         "airport": "AMS",
-         "durationMin": 70
-        }
-       ],
-       "price": 1385,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
       },
       {
        "flightNumber": "EK355+EK21",
@@ -416,7 +424,27 @@
         }
        ],
        "price": 1386,
-       "fetchedAt": "2026-12-11T14:22:51+08:00"
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
+      },
+      {
+       "flightNumber": "KL836+KL1031",
+       "airlineCode": "KL",
+       "airline": "KLM",
+       "depAirport": "SIN",
+       "depTime": "2027-01-18 01:40",
+       "arrAirport": "MAN",
+       "arrTime": "2027-01-18 10:05",
+       "durationMin": 985,
+       "aircraft": "Boeing 777",
+       "stops": 1,
+       "layovers": [
+        {
+         "airport": "AMS",
+         "durationMin": 70
+        }
+       ],
+       "price": 1419,
+       "fetchedAt": "2026-12-12T14:19:58+08:00"
       }
      ]
     }
@@ -5006,6 +5034,55 @@
     "EY499+EY77": 1277,
     "KL836+KL1031": 1385,
     "EK355+EK21": 1386
+   }
+  },
+  {
+   "t": "2026-12-12T14:19:31+08:00",
+   "route": "LHR",
+   "d": "2027-01-16",
+   "r": "2027-06-05",
+   "id": "6b1ce76d0bbc385e56cb69b5",
+   "p": {
+    "QF1": 1065,
+    "QF219": 1369,
+    "BA16": 1379,
+    "BA12": 1663,
+    "SQ318": 3536,
+    "SQ322": 3536
+   }
+  },
+  {
+   "t": "2026-12-12T14:19:35+08:00",
+   "route": "LHR",
+   "d": "2027-01-17",
+   "r": "2027-06-05",
+   "id": "6b1ce77337ff8d1f1f362a0d",
+   "p": {
+    "QF1": 1065,
+    "QF219": 1237,
+    "BA12": 1379,
+    "BA16": 1521,
+    "SQ318": 1650,
+    "SQ322": 1650,
+    "SQ306": 1706,
+    "SQ308": 1914
+   }
+  },
+  {
+   "t": "2026-12-12T14:19:58+08:00",
+   "route": "MAN",
+   "d": "2027-01-18",
+   "r": "2027-06-05",
+   "id": "6b1ce7772106d408b958a6a1",
+   "p": {
+    "LX177+LX390": 1194,
+    "EK349+EK17": 1226,
+    "QR945+QR27": 1239,
+    "QR943+QR23": 1239,
+    "QR947+QR21": 1239,
+    "EY499+EY77": 1277,
+    "EK355+EK21": 1386,
+    "KL836+KL1031": 1419
    }
   }
  ]
