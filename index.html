@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>SIN–Leeds Fare Watch</title>
-<meta name="description" content="Live Singapore to London Heathrow and Manchester fares for mid-January 2027, checked twice a day from Google Flights." />
+<meta name="description" content="Live Singapore to London Heathrow and Manchester fares for mid-January 2027, from Google Flights." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -681,7 +681,7 @@ function renderSource() {
   $("sourceList").innerHTML = `
     <dt>Source</dt><dd>${esc(DATA.source || "Google Flights via SerpApi")}</dd>
     <dt>Search</dt><dd>${esc(c.origin || "SIN")} to London Heathrow (non-stop) and Manchester (up to one stop), economy, ${c.adults || 1} adult, round trip returning ${c.returnDate ? fmtDay(parseLocal(c.returnDate)) + " " + parseLocal(c.returnDate).getUTCFullYear() : "–"}, prices in ${esc(c.currency || "SGD")}</dd>
-    <dt>Schedule</dt><dd>Two checks a day, around 09:00 and 21:00 SGT. Manchester one-stop options are re-checked once a day, at the 09:00 check.</dd>
+    <dt>Schedule</dt><dd>Automatic checks are paused. Run a check by hand from the Actions tab on GitHub (each run uses 3 or 4 SerpApi searches).</dd>
     <dt>Last check</dt><dd><span class="${statusCls}">${statusText}</span>${run.at ? `, ${fmtStamp(run.at)}` : ""}${run.message ? `<span class="sub">${esc(run.message)}</span>` : ""}</dd>
     <dt>Searches this month</dt><dd>${use.searches ?? 0} used (free plan allows 250)</dd>
     <dt>Check a number</dt><dd>${links}</dd>
@@ -695,7 +695,7 @@ function renderHeader() {
   $("checked").textContent = fetched ? `Prices checked ${fmtStamp(fetched)}` : "No prices saved yet";
   const notes = [];
   if (run.status === "error" || run.status === "partial") notes.push(`The last automatic check ${run.status === "error" ? "failed" : "partly failed"}: ${String(run.message || "").replace(/\.+$/, "")}. Prices shown are from the last successful check.`);
-  if (fetched && (Date.now() - new Date(fetched)) / 36e5 > STALE_HOURS) notes.push(`These prices are more than a day old. Check the Actions tab on GitHub.`);
+  if (fetched && (Date.now() - new Date(fetched)) / 36e5 > STALE_HOURS) notes.push(`These prices are more than a day old: automatic checks are paused. Run a check from the Actions tab on GitHub.`);
   $("notice").hidden = !notes.length;
   $("notice").textContent = notes.join(" ");
 }
