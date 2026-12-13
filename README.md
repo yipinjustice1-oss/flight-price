@@ -10,8 +10,9 @@ Live economy round-trip fares from Singapore (SIN) to the UK, aimed at being in 
 - **Real numbers only.** Every price comes from a Google Flights search made through
   [SerpApi](https://serpapi.com/google-flights-api). Nothing is estimated or typed in. Each
   check stores its search id and a Google Flights link so you can verify any figure.
-- **Runs itself.** GitHub Actions checks twice a day (about 09:00 and 21:00 SGT)
-  and commits the results to `data/prices.json`.
+- **Runs on demand.** The twice-a-day schedule is switched off to save SerpApi searches. Run a
+  check from the Actions tab; it commits the results to `data/prices.json`. To bring the schedule
+  back, restore the `schedule:` block noted at the top of the workflow.
 - **Singapore Airlines weighted.** Across both airports, the recommended flight is the best
   non-stop flight landing on the Leeds day, and SQ wins unless another airline is more than
   S$150 cheaper (change `PREFERRED_ALLOWANCE` in the workflow). Cheaper one-stop options are
