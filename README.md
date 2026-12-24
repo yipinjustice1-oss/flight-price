@@ -18,6 +18,19 @@ on the map and is built for phones first.
 Lookups stop at 60 a month, or when SerpApi says 10 or fewer searches are left, so the free plan's
 250 is never reached. The SerpApi key is an Actions secret named `SERPAPI_KEY`.
 
+## Where the numbers come from
+
+This is kept here and off the page on purpose. The page itself shows only when each figure was checked.
+
+- **Exchange rates:** Frankfurter, a blend of rates published by central banks (mid-market), loaded each
+  time the page opens.
+- **Travel prices:** Omio, through SerpApi. Every saved lookup in `data/trains.json` has its time,
+  passengers and SerpApi search id, and `usage` counts the searches made this month.
+- **Places and positions:** OpenStreetMap, looked up on 24 Dec 2026. The small credit in the corner of
+  the map has to stay: OpenStreetMap's licence asks for it.
+- **Old flight fares:** Google Flights, through SerpApi. The page's former "Where these numbers come
+  from" section is in `_archive/flights/index.html`.
+
 ## Files
 
 - `index.html`: the page

@@ -47,7 +47,7 @@
   }
   a { color: var(--sq); text-underline-offset: 2px; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 48px; }
 
   /* Masthead */
   .masthead { padding: 18px 0 12px; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; }
@@ -148,8 +148,6 @@
   .place-list .far a { display: block; padding: 2px 0 8px; font-size: 14px; }
   #moreNearby { display: none; }
 
-  footer { padding: 36px 0 44px; color: var(--muted); font-size: 14px; }
-
   @media (max-width: 820px) {
     section.block { padding-top: 32px; }
     .masthead { padding: 14px 0 10px; }
@@ -217,7 +215,7 @@
           <p class="more" id="moreNearby"><button type="button"></button></p>
         </div>
       </div>
-      <p class="footnote">Distances are in a straight line, so the walk is longer. Places come from OpenStreetMap and can be out of date; check opening hours before you go.</p>
+      <p class="footnote">Distances are in a straight line, so the walk is longer. Check opening hours before you go.</p>
     </section>
 
     <section class="block" id="converter" aria-labelledby="h-converter">
@@ -239,14 +237,14 @@
         </div>
         <dl class="fx-quick" id="fxQuick"></dl>
       </div>
-      <p class="footnote" id="fxNote">Mid-market rates from <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter</a>, which blends rates published by central banks. Your card or money changer will charge a little more.</p>
+      <p class="footnote" id="fxNote">Your card or money changer will charge a little more than this rate.</p>
     </section>
 
     <section class="block" id="trains" aria-labelledby="h-trains">
       <h2 id="h-trains">Train, coach and flight prices</h2>
-      <p class="lede">Prices from Omio for one route and date at a time. Nothing is looked up on its own: each lookup is started by hand on GitHub, uses one of the 250 free SerpApi searches a month, and stays saved here.</p>
+      <p class="lede">One-way prices for the routes and dates you've looked up.</p>
       <div class="train-bar">
-        <a class="btn" id="trainRun" target="_blank" rel="noopener noreferrer" href="https://github.com/yipinjustice1-oss/flight-price/actions/workflows/check-trains.yml">Look up a route on GitHub</a>
+        <a class="btn" id="trainRun" target="_blank" rel="noopener noreferrer" href="https://github.com/yipinjustice1-oss/flight-price/actions/workflows/check-trains.yml">Look up a route</a>
         <label for="trainPick" class="al" id="trainPickLabel" hidden>Saved lookup</label>
         <select class="field" id="trainPick" hidden></select>
         <div class="seg" role="group" aria-label="Way to travel" id="trainModes" hidden></div>
@@ -273,7 +271,6 @@
     </section>
   </main>
 
-  <footer>Map data from OpenStreetMap, exchange rates from Frankfurter, travel prices from Omio.</footer>
 </div>
 
 <script>
@@ -299,7 +296,6 @@ function fmtStamp(iso) {
   const sgt = new Date(d.getTime() + 8 * 3600e3);
   return `${fmtDay(sgt)}, ${fmtTime(sgt)} SGT`;
 }
-function sgtMonth() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7); }
 function fmtDuration(min) { return min ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : ""; }
 
 /* ---------- Currency converter ---------- */
@@ -417,9 +413,7 @@ function renderTrains() {
     if (TRAINS.failed) $("trainNote").textContent = "Saved lookups couldn't be loaded.";
     return;
   }
-  const run = TRAINS.data.lastRun || {}, saved = savedSearches(), usage = TRAINS.data.usage || {};
-  const used = usage.month === sgtMonth() ? usage.searches : 0;
-  const usedText = `${used} train lookup${used === 1 ? "" : "s"} used this month.`;
+  const run = TRAINS.data.lastRun || {}, saved = savedSearches();
   $("trainNotice").hidden = run.status !== "error";
   $("trainNotice").textContent = run.status === "error" ? `The last lookup didn't work. ${String(run.message || "").replace(/\.+$/, "")}.` : "";
 
@@ -427,7 +421,7 @@ function renderTrains() {
   pick.hidden = $("trainPickLabel").hidden = $("trainModes").hidden = $("trainTable").hidden = !has;
   if (!has) {
     $("trainBests").innerHTML = "";
-    $("trainNote").textContent = `No lookups saved yet. Press the button, choose Run workflow, then pick the two places and the date. Prices show here about a minute later. ${usedText}`;
+    $("trainNote").textContent = `No lookups saved yet. Press the button, choose Run workflow, then pick the two places and the date. Prices show here about a minute later.`;
     return;
   }
   if (!TRAINS.data.searches[TRAINS.key]) TRAINS.key = saved[0][0];
@@ -466,7 +460,7 @@ function renderTrains() {
       <td class="num">${sgd(j.price)}</td>
     </tr>`;
   }).join("");
-  $("trainNote").textContent = `Checked ${fmtStamp(s.fetchedAt)} for ${peopleText(s.people)}, one way, total price. No railcard is applied. ${usedText}`;
+  $("trainNote").textContent = `Checked ${fmtStamp(s.fetchedAt)} for ${peopleText(s.people)}, one way, total price. No railcard is applied.`;
 }
 
 function setupTrains() {
