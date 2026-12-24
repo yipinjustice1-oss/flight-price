@@ -1,0 +1,81 @@
+name: Check train prices
+
+on:
+  # Runs only by hand. Each run makes one SerpApi search.
+  workflow_dispatch:
+    inputs:
+      from:
+        description: From
+        type: choice
+        default: Leeds
+        options: [Leeds, London, Manchester, Manchester Airport, York, Edinburgh, Paris, Lucerne, Como]
+      to:
+        description: To
+        type: choice
+        default: London
+        options: [Leeds, London, Manchester, Manchester Airport, York, Edinburgh, Paris, Lucerne, Como]
+      date:
+        description: Travel date, like 2027-02-13
+        type: string
+        required: true
+      earliest:
+        description: Earliest departure, like 09:00 (optional)
+        type: string
+        required: false
+      under_26:
+        description: Passengers under 26
+        type: choice
+        default: '1'
+        options: ['0', '1', '2', '3', '4']
+      adults:
+        description: Passengers aged 26 to 57
+        type: choice
+        default: '0'
+        options: ['0', '1', '2', '3', '4']
+      over_57:
+        description: Passengers aged 58 or over
+        type: choice
+        default: '0'
+        options: ['0', '1', '2', '3', '4']
+
+permissions:
+  contents: write
+
+# Shared with the flight checks, so the two never save at the same time.
+concurrency:
+  group: track-prices
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Look up prices on Omio (SerpApi)
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          FROM_PLACE: ${{ inputs.from }}
+          TO_PLACE: ${{ inputs.to }}
+          TRAVEL_DATE: ${{ inputs.date }}
+          EARLIEST_TIME: ${{ inputs.earliest }}
+          UNDER_26: ${{ inputs.under_26 }}
+          ADULTS: ${{ inputs.adults }}
+          OVER_57: ${{ inputs.over_57 }}
+        run: python3 scripts/fetch_trains.py
+
+      # Runs even if the lookup failed, so the page shows what went wrong.
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/trains.json
+          if git diff --staged --quiet; then echo "No changes."; exit 0; fi
+          git commit -m "Train check $(TZ=Asia/Singapore date '+%d %b %H:%M') SGT"
+          git pull --rebase --autostash
+          git push

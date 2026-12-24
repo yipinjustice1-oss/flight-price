@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <style>
   :root {
     --bg: #E7EDF1;
@@ -163,6 +165,59 @@
   .status-ok { color: var(--down); font-weight: 600; }
   .status-bad { color: var(--up); font-weight: 600; }
 
+  /* Everyday tools: converter, trains, map */
+  .jump { flex-wrap: wrap; }
+  .tool-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 20px; }
+  .fx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px 16px; align-items: end; }
+  .fx-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .fx-side label { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+  .field, .fx-side output {
+    font: 700 28px/1.2 var(--condensed); color: var(--ink); background: var(--stub); border: 1px solid var(--rule);
+    border-radius: 8px; padding: 9px 12px; min-width: 0; width: 100%;
+  }
+  .fx-side output { display: block; overflow-x: auto; white-space: nowrap; }
+  select.field { font: 600 17px/1.2 var(--body); width: auto; cursor: pointer; }
+  .field:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .btn {
+    font: 600 15px/1.2 var(--body); color: var(--surface); background: var(--ink); border: 1px solid var(--ink);
+    border-radius: 8px; padding: 11px 16px; cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  .btn.quiet { background: none; color: var(--ink); border-color: var(--rule); }
+  .fx-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px 16px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--rule); }
+  .fx-quick div { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+  .fx-quick dt { color: var(--muted); }
+  .fx-quick dd { margin: 0; font-weight: 600; }
+
+  .train-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 0 0 14px; }
+  .train-bar select.field { max-width: 100%; }
+  #trainModes[hidden] { display: none; }
+  .bests { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 14px; }
+  .bests div { min-width: 120px; }
+  .bests dt { color: var(--muted); font-size: 14px; }
+  .bests dd { margin: 0; font: 700 30px/1.1 var(--condensed); }
+  .bests dd small { font: 400 14px/1.4 var(--body); color: var(--muted); display: block; }
+
+  #map { height: 440px; border: 1px solid var(--rule); border-radius: 12px; z-index: 0; background: var(--stub); }
+  #map .leaflet-popup-content { font: 400 15px/1.45 var(--body); color: #0F1E2E; }
+  .pin {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(15, 30, 46, .5);
+    color: #fff; font: 700 14px/22px var(--condensed); text-align: center;
+  }
+  .pin.hall { width: 34px; height: 34px; line-height: 30px; font-size: 18px; color: #2B2100; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .chips button {
+    font: 600 14px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px;
+    padding: 8px 14px 8px 10px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center;
+  }
+  .chips button[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+  .chips button[aria-pressed="false"] i { opacity: .35; }
+  .chips i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .place-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 28px; }
+  .place-list li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .place-list button { font: 600 15px/1.3 var(--body); color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .place-list button:hover { text-decoration: underline; }
+  .place-list .far { white-space: nowrap; text-align: right; }
+
   footer { padding: 36px 0 44px; color: var(--muted); font-size: 14px; }
 
   @media (max-width: 820px) {
@@ -177,6 +232,9 @@
     .source { grid-template-columns: 1fr; gap: 2px; }
     .source dd { margin-bottom: 10px; }
     .reason { font-size: 17px; }
+    .fx-row { grid-template-columns: 1fr; }
+    .fx-row .btn { justify-self: start; }
+    #map { height: 380px; }
   }
 </style>
 </head>
@@ -185,7 +243,12 @@
   <header class="masthead">
     <div>
       <p class="route">SIN <span>to</span> Leeds <span>fare watch</span></p>
-      <nav class="jump" id="jump" aria-label="Sections"></nav>
+      <nav class="jump" aria-label="Sections">
+        <a href="#converter">Converter</a>
+        <a href="#trains">Trains</a>
+        <a href="#places">Map</a>
+        <span id="jump" style="display:contents"></span>
+      </nav>
     </div>
     <p class="checked" id="checked">Loading live prices…</p>
   </header>
@@ -210,6 +273,71 @@
         <p class="fare" id="pickFare">–</p>
         <p class="fare-sub" id="pickFareSub"></p>
       </aside>
+    </section>
+
+    <section class="block" id="converter" aria-labelledby="h-converter">
+      <h2 id="h-converter">Currency converter</h2>
+      <p class="lede" id="fxRate">Loading today's rates…</p>
+      <div class="tool-card">
+        <div class="fx-row">
+          <div class="fx-side">
+            <label for="fxAmount">You have</label>
+            <input class="field" id="fxAmount" inputmode="decimal" autocomplete="off" value="10" />
+            <select class="field" id="fxFrom" aria-label="Convert from"></select>
+          </div>
+          <button class="btn quiet" type="button" id="fxSwap">Swap</button>
+          <div class="fx-side">
+            <label for="fxTo">You get about</label>
+            <output id="fxResult" for="fxAmount fxFrom fxTo" aria-live="polite">–</output>
+            <select class="field" id="fxTo" aria-label="Convert to"></select>
+          </div>
+        </div>
+        <dl class="fx-quick" id="fxQuick"></dl>
+      </div>
+      <p class="footnote" id="fxNote">Mid-market rates from <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter</a>, which blends rates published by central banks. Your card or money changer will charge a little more.</p>
+    </section>
+
+    <section class="block" id="trains" aria-labelledby="h-trains">
+      <h2 id="h-trains">Train, coach and flight prices</h2>
+      <p class="lede">Prices from Omio for one route and date at a time. Nothing is looked up on its own: each lookup is started by hand on GitHub, uses one of the 250 free SerpApi searches a month, and stays saved here.</p>
+      <div class="train-bar">
+        <a class="btn" id="trainRun" target="_blank" rel="noopener noreferrer" href="https://github.com/yipinjustice1-oss/flight-price/actions/workflows/check-trains.yml">Look up a route on GitHub</a>
+        <label for="trainPick" class="al" id="trainPickLabel" hidden>Saved lookup</label>
+        <select class="field" id="trainPick" hidden></select>
+        <div class="seg" role="group" aria-label="Way to travel" id="trainModes" hidden></div>
+      </div>
+      <p class="notice" id="trainNotice" style="margin:0 0 14px" hidden></p>
+      <dl class="bests" id="trainBests"></dl>
+      <div class="table-wrap" id="trainTable" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Travel with</th>
+              <th scope="col">Leaves</th>
+              <th scope="col">Arrives</th>
+              <th scope="col">Journey</th>
+              <th scope="col" class="num">Price</th>
+              <th scope="col" class="num">In SGD</th>
+            </tr>
+          </thead>
+          <tbody id="trainRows"></tbody>
+        </table>
+      </div>
+      <p class="footnote" id="trainNote">Loading saved lookups…</p>
+    </section>
+
+    <section class="block" id="places" aria-labelledby="h-places">
+      <div class="route-head">
+        <div>
+          <h2 id="h-places">Around Lupton and St Marks</h2>
+          <p class="lede" style="margin:0">Shops, health, stations and campus near the two halls. Tap a pin or a name for walking directions.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Measure distances from" id="mapFrom"></div>
+      </div>
+      <div class="chips" id="mapChips" role="group" aria-label="Show on the map"></div>
+      <div id="map" role="region" aria-label="Map of places near Lupton Residences and St Marks Residence"></div>
+      <ul class="place-list" id="placeList"></ul>
+      <p class="footnote">Distances are in a straight line, so the walk is longer. Places come from OpenStreetMap and can be out of date; check opening hours before you go.</p>
     </section>
 
     <div id="routeSections"></div>
@@ -248,12 +376,12 @@
 
     <section class="block" aria-labelledby="h-source">
       <h2 id="h-source">Where these numbers come from</h2>
-      <p class="lede">Every price on this page was returned by Google Flights in an automatic search. Nothing is estimated or typed in by hand.</p>
+      <p class="lede">Every flight fare from Singapore was returned by Google Flights, and every price in the train section by Omio. Nothing is estimated or typed in by hand.</p>
       <dl class="source" id="sourceList"></dl>
     </section>
   </main>
 
-  <footer>Prices in Singapore dollars for one adult in economy. Sold-out flights simply drop off the list until they reappear.</footer>
+  <footer>Flight fares from Singapore are in Singapore dollars for one adult in economy. Sold-out flights simply drop off the list until they reappear.</footer>
 </div>
 
 <script>
@@ -292,6 +420,7 @@ function fmtStamp(iso) {
   const sgt = new Date(d.getTime() + 8 * 3600e3);
   return `${fmtDay(sgt)}, ${fmtTime(sgt)} SGT`;
 }
+function sgtMonth() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7); }
 function fmtDuration(min) { return min ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : ""; }
 function airlineName(code, fallback) { return fallback || AIRLINES[code] || code; }
 function codeName(code) { return AIRLINES[code] || code; }
@@ -683,7 +812,7 @@ function renderSource() {
     <dt>Search</dt><dd>${esc(c.origin || "SIN")} to London Heathrow (non-stop) and Manchester (up to one stop), economy, ${c.adults || 1} adult, round trip returning ${c.returnDate ? fmtDay(parseLocal(c.returnDate)) + " " + parseLocal(c.returnDate).getUTCFullYear() : "–"}, prices in ${esc(c.currency || "SGD")}</dd>
     <dt>Schedule</dt><dd>Automatic checks are paused. Run a check by hand from the Actions tab on GitHub (each run uses 3 or 4 SerpApi searches).</dd>
     <dt>Last check</dt><dd><span class="${statusCls}">${statusText}</span>${run.at ? `, ${fmtStamp(run.at)}` : ""}${run.message ? `<span class="sub">${esc(run.message)}</span>` : ""}</dd>
-    <dt>Searches this month</dt><dd>${use.searches ?? 0} used (free plan allows 250)</dd>
+    <dt>Searches this month</dt><dd>${use.month === sgtMonth() ? use.searches ?? 0 : 0} used by flight checks (free plan allows 250, shared with train lookups)</dd>
     <dt>Check a number</dt><dd>${links}</dd>
     <dt>Raw data</dt><dd><a href="https://github.com/${REPO.owner}/${REPO.repo}/blob/${REPO.branch}/data/prices.json" target="_blank" rel="noopener noreferrer">prices.json on GitHub</a>, with every check's history</dd>`;
 }
@@ -713,6 +842,296 @@ load().then((d) => {
   $("verdict").textContent = "No data";
   $("reason").textContent = `The price file couldn't be loaded (${e.message}). The repository must be public for this page to read data/prices.json, or open the page from GitHub Pages.`;
 });
+</script>
+<script>
+/* ---------- Currency converter ---------- */
+const FX = { rates: null, date: null, saved: false };
+const CURRENCIES = { GBP: { name: "Pounds", sign: "£" }, EUR: { name: "Euros", sign: "€" }, SGD: { name: "Singapore dollars", sign: "S$" } };
+const FX_STORE = "fx-rates-v1";
+const FX_URL = "https://api.frankfurter.dev/v2/rates?base=GBP&quotes=SGD,EUR";
+
+function fxConvert(amount, from, to) {
+  return FX.rates ? (amount / FX.rates[from]) * FX.rates[to] : null;
+}
+function fxFormat(n, code) {
+  return CURRENCIES[code].sign + n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+/* Browsers can block storage inside an embedded page, so every use is guarded. */
+function store(key, value) {
+  try {
+    if (value === undefined) return JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) { /* storage is off: carry on without it */ }
+  return null;
+}
+
+async function loadRates() {
+  try {
+    const res = await fetch(FX_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    const rate = (q) => rows.find((r) => r.quote === q);
+    const sgd = rate("SGD"), eur = rate("EUR");
+    if (!(sgd && sgd.rate > 0 && eur && eur.rate > 0)) throw new Error("rates missing");
+    Object.assign(FX, { rates: { GBP: 1, EUR: eur.rate, SGD: sgd.rate }, date: sgd.date, saved: false });
+    store(FX_STORE, { rates: FX.rates, date: FX.date });
+  } catch (e) {
+    const old = store(FX_STORE);
+    if (old && old.rates) Object.assign(FX, old, { saved: true });
+  }
+  renderConverter();
+  renderTrains();
+}
+
+function renderConverter() {
+  const from = $("fxFrom").value, to = $("fxTo").value;
+  if (!FX.rates) {
+    $("fxRate").textContent = "Exchange rates couldn't be loaded. Reload the page to try again.";
+    $("fxResult").textContent = "–";
+    $("fxQuick").innerHTML = "";
+    return;
+  }
+  const one = fxConvert(1, from, to);
+  $("fxRate").textContent = `${CURRENCIES[from].sign}1 is about ${CURRENCIES[to].sign}${one.toFixed(4)}. ${FX.saved ? "Today's rate couldn't be loaded, so this is the last one saved, from" : "Rate from"} ${fmtDay(parseLocal(FX.date))}.`;
+  const amount = Number($("fxAmount").value.replace(/[,\s]/g, ""));
+  $("fxResult").textContent = $("fxAmount").value.trim() && Number.isFinite(amount) && amount >= 0 ? fxFormat(fxConvert(amount, from, to), to) : "–";
+  $("fxQuick").innerHTML = [5, 10, 20, 50, 100, 500].map((n) => `<div><dt>${CURRENCIES[from].sign}${n}</dt><dd>${fxFormat(fxConvert(n, from, to), to)}</dd></div>`).join("");
+}
+
+function setupConverter() {
+  const options = Object.entries(CURRENCIES).map(([code, c]) => `<option value="${code}">${code}</option>`).join("");
+  const from = $("fxFrom"), to = $("fxTo");
+  from.innerHTML = to.innerHTML = options;
+  from.value = "GBP";
+  to.value = "SGD";
+  let last = { from: from.value, to: to.value };
+  /* Picking the currency already on the other side swaps the two. */
+  const changed = (side, other) => () => {
+    if (side.value === other.value) other.value = side === from ? last.from : last.to;
+    last = { from: from.value, to: to.value };
+    renderConverter();
+  };
+  from.addEventListener("change", changed(from, to));
+  to.addEventListener("change", changed(to, from));
+  $("fxAmount").addEventListener("input", renderConverter);
+  $("fxSwap").addEventListener("click", () => {
+    [from.value, to.value] = [to.value, from.value];
+    last = { from: from.value, to: to.value };
+    renderConverter();
+  });
+  loadRates();
+}
+
+/* ---------- Train prices ---------- */
+const MODE_NAMES = { train: "Train", coach: "Coach", flight: "Flight", ferry: "Ferry" };
+const TRAINS = { data: null, key: null, mode: "all", failed: false };
+
+async function loadTrains() {
+  const raw = `https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/${REPO.branch}/data/trains.json`;
+  const override = new URLSearchParams(location.search).get("trains");
+  for (const url of override ? [override] : [`${raw}?t=${Date.now()}`, `data/trains.json?t=${Date.now()}`]) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      TRAINS.data = await res.json();
+      break;
+    } catch (e) { /* try the next address */ }
+  }
+  TRAINS.failed = !TRAINS.data;
+  renderTrains();
+}
+
+function peopleText(p) {
+  const n = p.under26 + p.adults + p.over57;
+  const parts = [[p.under26, "under 26"], [p.adults, "aged 26 to 57"], [p.over57, "58 or over"]].filter(([c]) => c);
+  return parts.length === 1 ? `${n} ${n === 1 ? "person" : "people"} ${parts[0][1]}` : `${n} people (${parts.map(([c, t]) => `${c} ${t}`).join(", ")})`;
+}
+
+/* Upcoming trips first, soonest at the top; past ones after them. */
+function savedSearches() {
+  const today = isoDate(new Date());
+  return Object.entries((TRAINS.data || {}).searches || {}).sort(([, a], [, b]) => (a.date < today) - (b.date < today) || a.date.localeCompare(b.date) || b.fetchedAt.localeCompare(a.fetchedAt));
+}
+
+function renderTrains() {
+  if (!TRAINS.data) {
+    if (TRAINS.failed) $("trainNote").textContent = "Saved lookups couldn't be loaded.";
+    return;
+  }
+  const run = TRAINS.data.lastRun || {}, saved = savedSearches(), usage = TRAINS.data.usage || {};
+  const used = usage.month === sgtMonth() ? usage.searches : 0;
+  const usedText = `${used} train lookup${used === 1 ? "" : "s"} used this month.`;
+  $("trainNotice").hidden = run.status !== "error";
+  $("trainNotice").textContent = run.status === "error" ? `The last lookup didn't work. ${String(run.message || "").replace(/\.+$/, "")}.` : "";
+
+  const pick = $("trainPick"), has = saved.length > 0;
+  pick.hidden = $("trainPickLabel").hidden = $("trainModes").hidden = $("trainTable").hidden = !has;
+  if (!has) {
+    $("trainBests").innerHTML = "";
+    $("trainNote").textContent = `No lookups saved yet. Press the button, choose Run workflow, then pick the two places and the date. Prices show here about a minute later. ${usedText}`;
+    return;
+  }
+  if (!TRAINS.data.searches[TRAINS.key]) TRAINS.key = saved[0][0];
+  pick.innerHTML = saved.map(([k, s]) => `<option value="${esc(k)}">${esc(s.from)} to ${esc(s.to)}, ${fmtDay(parseLocal(s.date))}${s.earliest ? ` from ${esc(s.earliest)}` : ""}</option>`).join("");
+  pick.value = TRAINS.key;
+
+  const s = TRAINS.data.searches[TRAINS.key];
+  const modes = Object.keys(MODE_NAMES).filter((m) => s.journeys.some((j) => j.mode === m));
+  if (TRAINS.mode !== "all" && !modes.includes(TRAINS.mode)) TRAINS.mode = "all";
+  $("trainModes").innerHTML = ["all", ...modes].map((m) => `<button type="button" data-mode="${m}" aria-pressed="${m === TRAINS.mode}">${m === "all" ? "All" : MODE_NAMES[m]}</button>`).join("");
+
+  const sgd = (gbp) => { const v = fxConvert(gbp, "GBP", "SGD"); return v === null ? "–" : fxFormat(v, "SGD"); };
+  $("trainBests").innerHTML = modes.map((m) => {
+    const best = Math.min(...s.journeys.filter((j) => j.mode === m).map((j) => j.price));
+    const past = (s.checks || []).slice(0, -1).map((c) => c.best[m]).filter((v) => typeof v === "number");
+    const diff = past.length ? best - past[past.length - 1] : 0;
+    const move = Math.abs(diff) >= 0.01 ? `${diff < 0 ? "down" : "up"} ${fxFormat(Math.abs(diff), "GBP")} since the last lookup` : FX.rates ? `about ${sgd(best)}` : "";
+    return `<div><dt>Cheapest ${MODE_NAMES[m].toLowerCase()}</dt><dd>${fxFormat(best, "GBP")}<small>${move}</small></dd></div>`;
+  }).join("");
+
+  const rows = s.journeys.filter((j) => TRAINS.mode === "all" || j.mode === TRAINS.mode).sort((a, b) => a.price - b.price || a.depTime.localeCompare(b.depTime));
+  $("trainRows").innerHTML = rows.map((j) => {
+    const dep = parseLocal(j.depTime), arr = parseLocal(j.arrTime);
+    const nextDay = dep && arr && isoDate(arr) !== isoDate(dep) ? ` ${fmtDay(arr)}` : "";
+    const name = esc(j.company || MODE_NAMES[j.mode]);
+    const safeLink = /^https:\/\/([a-z0-9-]+\.)*omio\.(com|co\.uk)\//.test(j.link || "");
+    return `<tr>
+      <td><span class="fn">${safeLink ? `<a href="${esc(j.link)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name}</span><span class="al">${MODE_NAMES[j.mode] || ""}${j.nearby ? ", nearby stop" : ""}</span></td>
+      <td><span class="when">${dep ? fmtTime(dep) : "–"}</span><span class="sub">${esc(j.depStation || "")}</span></td>
+      <td><span class="when">${arr ? fmtTime(arr) : "–"}${nextDay}</span><span class="sub">${esc(j.arrStation || "")}</span></td>
+      <td>${fmtDuration(j.durationMin) || "–"}<span class="sub">${j.changes ? `${j.changes} change${j.changes > 1 ? "s" : ""}` : "Direct"}${j.ticketsLeft ? `, ${j.ticketsLeft} left` : ""}</span></td>
+      <td class="num"><span class="price">${fxFormat(j.price, "GBP")}</span></td>
+      <td class="num">${sgd(j.price)}</td>
+    </tr>`;
+  }).join("");
+  $("trainNote").textContent = `Checked ${fmtStamp(s.fetchedAt)} for ${peopleText(s.people)}, one way, total price. No railcard is applied. ${usedText}`;
+}
+
+function setupTrains() {
+  $("trainPick").addEventListener("change", (e) => { TRAINS.key = e.target.value; renderTrains(); });
+  $("trainModes").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) { TRAINS.mode = b.dataset.mode; renderTrains(); }
+  });
+  loadTrains();
+}
+
+/* ---------- Map ----------
+   To add a pin, copy a line in PLACES. Positions are latitude, longitude from OpenStreetMap. */
+const PLACE_TYPES = {
+  hall: { name: "Halls", color: "#F2B705", letter: "" },
+  shop: { name: "Groceries", color: "#137A4B", letter: "G" },
+  health: { name: "Pharmacy and doctor", color: "#B42318", letter: "H" },
+  campus: { name: "Campus", color: "#1D4F91", letter: "C" },
+  station: { name: "Stations and stops", color: "#5B4B8A", letter: "T" },
+  other: { name: "Post and home", color: "#A66A00", letter: "P" },
+};
+const PLACES = [
+  { type: "hall", id: "lupton", letter: "L", name: "Lupton Residences", note: "Alma Road, LS6 2PG", at: [53.82204, -1.57620] },
+  { type: "hall", id: "stmarks", letter: "S", name: "St Marks Residence", note: "St Marks Street, LS2 9EL", at: [53.81085, -1.55453] },
+  { type: "shop", name: "Sainsbury's", note: "Otley Road, Headingley", at: [53.82196, -1.57808] },
+  { type: "shop", name: "Co-op Food", note: "Cardigan Road", at: [53.81221, -1.57699] },
+  { type: "shop", name: "Aldi, Meanwood", note: "Stonegate Road", at: [53.82837, -1.56461] },
+  { type: "shop", name: "Waitrose", note: "Green Road, Meanwood", at: [53.82846, -1.56769] },
+  { type: "shop", name: "Aldi, Burley", note: "Evanston Avenue, Cardigan Fields", at: [53.80563, -1.58403] },
+  { type: "shop", name: "Asda", note: "Kirkstall Road", at: [53.80725, -1.58710] },
+  { type: "shop", name: "Continental Supermarket", note: "Brudenell Grove, Hyde Park", at: [53.81146, -1.56791] },
+  { type: "shop", name: "Co-op, student union", note: "Lifton Place, on campus", at: [53.80662, -1.55607] },
+  { type: "shop", name: "Taste the Orient", note: "Blenheim Terrace, by campus", at: [53.80738, -1.55118] },
+  { type: "health", name: "Boots", note: "Otley Road, Headingley", at: [53.82249, -1.57859] },
+  { type: "health", name: "Superdrug", note: "Otley Road, Headingley", at: [53.82226, -1.57840] },
+  { type: "health", name: "Headingley Pharmacy", note: "Shire Oak Street", at: [53.82096, -1.57671] },
+  { type: "health", name: "Leeds Student Medical Practice", note: "Blenheim Walk", at: [53.80737, -1.54910] },
+  { type: "campus", name: "Parkinson Building", note: "Woodhouse Lane, main entrance", at: [53.80780, -1.55271] },
+  { type: "campus", name: "Business School", note: "Maurice Keyworth Building, Moorland Road", at: [53.80805, -1.56152] },
+  { type: "campus", name: "Student union", note: "Lifton Place", at: [53.80653, -1.55617] },
+  { type: "campus", name: "Laidlaw Library", note: "Hillary Place", at: [53.80680, -1.55187] },
+  { type: "campus", name: "The Edge", note: "Gym and pool, Willow Terrace Road", at: [53.80421, -1.55321] },
+  { type: "station", name: "Leeds station", note: "Trains to London, York and Manchester Airport", at: [53.79441, -1.54862] },
+  { type: "station", name: "Headingley station", note: "Station Approach", at: [53.81804, -1.59448] },
+  { type: "station", name: "Burley Park station", note: "Ashville Road", at: [53.81206, -1.57785] },
+  { type: "station", name: "Leeds University bus stop", note: "Woodhouse Lane, by St Marks Street", at: [53.80989, -1.55528] },
+  { type: "other", name: "Headingley Post Office", note: "North Lane", at: [53.82094, -1.57838] },
+  { type: "other", name: "Charing Cross Post Office", note: "Woodhouse Street", at: [53.81274, -1.55115] },
+  { type: "other", name: "Dunelm", note: "Bedding and homeware, Spence Lane, Holbeck", at: [53.79031, -1.56591] },
+];
+const MAP = { map: null, from: "lupton", hidden: new Set(), layers: {} };
+
+function metres(a, b) {
+  const rad = Math.PI / 180, dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+function distanceText(m) { return m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; }
+function hallById(id) { return PLACES.find((p) => p.id === id); }
+function directions(p) {
+  const q = new URLSearchParams({ api: "1", origin: hallById(MAP.from).at.join(","), destination: p.at.join(","), travelmode: "walking" });
+  return `https://www.google.com/maps/dir/?${q}`;
+}
+function popupHtml(p) {
+  const hall = hallById(MAP.from);
+  const away = p === hall ? "" : `<br>${distanceText(metres(hall.at, p.at))} from ${esc(hall.name)}<br><a href="${esc(directions(p))}" target="_blank" rel="noopener noreferrer">Walking directions</a>`;
+  return `<strong>${esc(p.name)}</strong><br>${esc(p.note)}${away}`;
+}
+
+function renderPlaces() {
+  const hall = hallById(MAP.from);
+  $("mapFrom").innerHTML = PLACES.filter((p) => p.type === "hall").map((p) => `<button type="button" data-hall="${p.id}" aria-pressed="${p.id === MAP.from}">From ${esc(p.name.replace(/ Residences?$/, ""))}</button>`).join("");
+  $("mapChips").innerHTML = Object.entries(PLACE_TYPES).filter(([t]) => t !== "hall").map(([t, c]) => `<button type="button" data-type="${t}" aria-pressed="${!MAP.hidden.has(t)}"><i style="background:${c.color}"></i>${c.name}</button>`).join("");
+  const rows = PLACES.map((p, i) => ({ p, i, m: metres(hall.at, p.at) })).filter(({ p }) => p !== hall && !MAP.hidden.has(p.type)).sort((a, b) => a.m - b.m);
+  $("placeList").innerHTML = rows.map(({ p, i, m }) => `<li>
+    <span><button type="button" data-place="${i}">${esc(p.name)}</button><span class="sub">${esc(p.note)}</span></span>
+    <span class="far">${distanceText(m)}<span class="sub"><a href="${esc(directions(p))}" target="_blank" rel="noopener noreferrer">Directions</a></span></span>
+  </li>`).join("");
+}
+
+function setupMap() {
+  renderPlaces();
+  $("mapFrom").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    MAP.from = b.dataset.hall;
+    renderPlaces();
+    if (MAP.map) MAP.map.closePopup().setView(hallById(MAP.from).at, 15);
+  });
+  $("mapChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const t = b.dataset.type, hide = !MAP.hidden.has(t);
+    MAP.hidden[hide ? "add" : "delete"](t);
+    if (MAP.map) MAP.layers[t][hide ? "remove" : "addTo"](MAP.map);
+    renderPlaces();
+  });
+  if (!window.L) {
+    $("map").style.height = "auto";
+    $("map").innerHTML = '<p class="chart-empty">The map couldn\'t be loaded. The list below still works.</p>';
+    return;
+  }
+  /* The wheel scrolls the page, not the map; the + and - buttons zoom. */
+  const map = MAP.map = L.map("map", { scrollWheelZoom: false });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  Object.keys(PLACE_TYPES).forEach((t) => { MAP.layers[t] = L.layerGroup().addTo(map); });
+  const markers = PLACES.map((p) => {
+    const c = PLACE_TYPES[p.type], size = p.type === "hall" ? 34 : 26;
+    const icon = L.divIcon({ className: "", iconSize: [size, size], html: `<div class="pin ${p.type}" style="background:${c.color}">${p.letter || c.letter}</div>` });
+    return L.marker(p.at, { icon, title: p.name, alt: p.name, zIndexOffset: p.type === "hall" ? 1000 : 0 }).bindPopup(() => popupHtml(p)).addTo(MAP.layers[p.type]);
+  });
+  map.fitBounds(L.latLngBounds(PLACES.filter((p) => ["hall", "campus", "health"].includes(p.type)).map((p) => p.at)), { padding: [20, 20] });
+  $("placeList").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const i = Number(b.dataset.place);
+    map.setView(PLACES[i].at, 16);
+    markers[i].openPopup();
+    $("map").scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+}
+
+setupConverter();
+setupTrains();
+setupMap();
 </script>
 </body>
 </html>

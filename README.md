@@ -20,6 +20,24 @@ Live economy round-trip fares from Singapore (SIN) to the UK, aimed at being in 
 - **Executive summary first.** The page opens with a Book now / Keep watching / Hold off call,
   the recommended flight and its live fare.
 
+## Everyday tools
+
+The page also has three tools for the exchange. The first two use no SerpApi searches.
+
+- **Currency converter.** Pounds, euros and Singapore dollars in any direction, pounds to SGD by
+  default. Rates come from [Frankfurter](https://frankfurter.dev/) (free, no key), loaded by the
+  page itself. If they can't be loaded, the last saved rate is used and the page says so.
+- **Map around Lupton and St Marks.** Leaflet with OpenStreetMap tiles (free, no key). To add or
+  remove a pin, edit the `PLACES` list in `index.html`.
+- **Train, coach and flight prices.** From Omio through
+  [SerpApi](https://serpapi.com/omio-search-api). There is no schedule: Actions tab → "Check train
+  prices" → Run workflow, then pick the places and the date (like `2027-02-13`). Each run uses
+  one search and saves the result to `data/trains.json`. To add a place, add its Omio id to `PLACES`
+  in `scripts/fetch_trains.py` and its name to both lists in `.github/workflows/check-trains.yml`.
+
+Train lookups stop at 60 a month, and flight checks and train lookups together stop at 230, so the
+free plan's 250 is never reached. A train lookup also stops if SerpApi says 10 or fewer are left.
+
 ## Setup (about 10 minutes)
 
 1. **Get a SerpApi key.** Sign up at serpapi.com. The free plan gives 250 searches a month;
@@ -69,4 +87,7 @@ once 230 searches are used in a month, so it never runs past the free plan.
 - `scripts/fetch_prices.py`: the fetcher (standard library only)
 - `.github/workflows/track-prices.yml`: the schedule
 - `data/prices.json`: starts empty and fills with real checks
+- `scripts/fetch_trains.py`: the train, coach and flight lookup (standard library only)
+- `.github/workflows/check-trains.yml`: runs that lookup by hand
+- `data/trains.json`: saved train lookups
 - `server.py`: optional local preview (`python3 server.py`)
