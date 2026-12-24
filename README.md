@@ -7,8 +7,9 @@ on the map and is built for phones first.
   distances and walking directions. Leaflet with OpenStreetMap tiles (free, no key). To add or remove
   a pin, edit the `PLACES` list in `index.html`.
 - **Currency converter.** Pounds, euros and Singapore dollars in any direction, pounds to SGD by
-  default. Rates come from [Frankfurter](https://frankfurter.dev/) (free, no key), loaded by the page
-  itself. If they can't be loaded, the last saved rate is used and the page says so.
+  default. The rate is new every day at about 8 am Singapore time and is loaded by the page itself,
+  with no key, no schedule and no SerpApi search. If it can't be loaded, the last saved rate is used
+  and the page says so.
 - **Train, coach and flight prices.** From Omio through
   [SerpApi](https://serpapi.com/omio-search-api). There is no schedule: Actions tab → "Check train
   prices" → Run workflow, then pick the places and the date (like `2027-02-13`). Each run uses
@@ -22,8 +23,12 @@ Lookups stop at 60 a month, or when SerpApi says 10 or fewer searches are left, 
 
 This is kept here and off the page on purpose. The page itself shows only when each figure was checked.
 
-- **Exchange rates:** Frankfurter, a blend of rates published by central banks (mid-market), loaded each
-  time the page opens.
+- **Exchange rates:** [HexaRate](https://hexarate.paikama.co/), the market's mid rate, taken once a day
+  just after midnight UTC. It doesn't name its own source, so the page compares it with
+  [Frankfurter](https://frankfurter.dev/), an average of central banks' published rates, and uses
+  Frankfurter instead if the two are more than 2% apart or HexaRate can't be reached. Both are free with
+  no key. Checked 24 Dec 2026, 08:24 UTC, for £1: HexaRate S$1.6590, Frankfurter S$1.6621, live
+  market on exchangerates.org.uk S$1.6588. Frankfurter averages a few days, so it lags.
 - **Travel prices:** Omio, through SerpApi. Every saved lookup in `data/trains.json` has its time,
   passengers and SerpApi search id, and `usage` counts the searches made this month.
 - **Places and positions:** OpenStreetMap, looked up on 24 Dec 2026. The small credit in the corner of

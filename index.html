@@ -308,8 +308,11 @@ function fmtDuration(min) { return min ? `${Math.floor(min / 60)} h ${String(min
 /* ---------- Currency converter ---------- */
 const FX = { rates: null, date: null, saved: false };
 const CURRENCIES = { GBP: { name: "Pounds", sign: "£" }, EUR: { name: "Euros", sign: "€" }, SGD: { name: "Singapore dollars", sign: "S$" } };
-const FX_STORE = "fx-rates-v1";
-const FX_URL = "https://api.frankfurter.dev/v2/rates?base=GBP&quotes=SGD,EUR";
+const FX_STORE = "fx-rates-v2";
+/* Two free sources, no key. README.md ("Where the numbers come from") says why there are two. */
+const FX_MARKET = "https://hexarate.paikama.co/api/rates/GBP/";
+const FX_BANKS = "https://api.frankfurter.dev/v2/rates?base=GBP&quotes=SGD,EUR";
+const FX_MAX_GAP = 0.02;
 
 function fxConvert(amount, from, to) {
   return FX.rates ? (amount / FX.rates[from]) * FX.rates[to] : null;
@@ -326,17 +329,45 @@ function store(key, value) {
   return null;
 }
 
-async function loadRates() {
+async function getJson(url) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
   try {
-    const res = await fetch(FX_URL);
+    const res = await fetch(url, { signal: stop.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const rows = await res.json();
-    const rate = (q) => rows.find((r) => r.quote === q);
-    const sgd = rate("SGD"), eur = rate("EUR");
-    if (!(sgd && sgd.rate > 0 && eur && eur.rate > 0)) throw new Error("rates missing");
-    Object.assign(FX, { rates: { GBP: 1, EUR: eur.rate, SGD: sgd.rate }, date: sgd.date, saved: false });
-    store(FX_STORE, { rates: FX.rates, date: FX.date });
-  } catch (e) {
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+/* The market's mid rate, taken once a day just after midnight UTC (8 am in Singapore). */
+async function marketRates() {
+  const [sgd, eur] = (await Promise.all(["SGD", "EUR"].map((c) => getJson(`${FX_MARKET}${c}/latest`)))).map((r) => r.data);
+  const rates = { GBP: 1, EUR: eur.mid / (eur.unit || 1), SGD: sgd.mid / (sgd.unit || 1) };
+  if (!(rates.EUR > 0 && rates.SGD > 0) || isNaN(new Date(sgd.timestamp))) throw new Error("rates missing");
+  return { rates, date: sgd.timestamp };
+}
+/* An average of central banks' published rates: steadier, but up to a few days behind the market. */
+async function bankRates() {
+  const rows = await getJson(FX_BANKS);
+  const rate = (q) => rows.find((r) => r.quote === q);
+  const sgd = rate("SGD"), eur = rate("EUR");
+  if (!(sgd && sgd.rate > 0 && eur && eur.rate > 0)) throw new Error("rates missing");
+  return { rates: { GBP: 1, EUR: eur.rate, SGD: sgd.rate }, date: sgd.date };
+}
+/* Use the market rate unless it's old or far from the banks' average, which would mean a bad quote. */
+function pickRates(market, banks) {
+  if (!market) return banks;
+  const old = Date.now() - new Date(market.date) > 4 * 864e5;
+  const off = banks && ["EUR", "SGD"].some((c) => Math.abs(market.rates[c] / banks.rates[c] - 1) > FX_MAX_GAP);
+  return banks && (old || off) ? banks : market;
+}
+
+async function loadRates() {
+  FX.loadedAt = Date.now();
+  const [market, banks] = await Promise.all([marketRates().catch(() => null), bankRates().catch(() => null)]);
+  const best = pickRates(market, banks);
+  if (best) {
+    Object.assign(FX, best, { saved: false });
+    store(FX_STORE, best);
+  } else {
     const old = store(FX_STORE);
     if (old && old.rates) Object.assign(FX, old, { saved: true });
   }
@@ -353,7 +384,7 @@ function renderConverter() {
     return;
   }
   const one = fxConvert(1, from, to);
-  $("fxRate").textContent = `${CURRENCIES[from].sign}1 is about ${CURRENCIES[to].sign}${one.toFixed(4)}. ${FX.saved ? "Today's rate couldn't be loaded, so this is the last one saved, from" : "Rate from"} ${fmtDay(parseLocal(FX.date))}.`;
+  $("fxRate").textContent = `${CURRENCIES[from].sign}1 is about ${CURRENCIES[to].sign}${one.toFixed(4)}. ${FX.saved ? "Today's rate couldn't be loaded, so this is the last one saved, from" : "Rate from"} ${FX.date.length > 10 ? fmtStamp(FX.date) : fmtDay(parseLocal(FX.date))}.`;
   const amount = Number($("fxAmount").value.replace(/[,\s]/g, ""));
   $("fxResult").textContent = $("fxAmount").value.trim() && Number.isFinite(amount) && amount >= 0 ? fxFormat(fxConvert(amount, from, to), to) : "–";
   $("fxQuick").innerHTML = [5, 10, 20, 50, 100, 500].map((n) => `<div><dt>${CURRENCIES[from].sign}${n}</dt><dd>${fxFormat(fxConvert(n, from, to), to)}</dd></div>`).join("");
@@ -381,6 +412,10 @@ function setupConverter() {
     renderConverter();
   });
   loadRates();
+  /* A tab left open picks up the new day's rate when you come back to it. */
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - FX.loadedAt > 3600e3) loadRates();
+  });
 }
 
 /* ---------- Train prices ---------- */
