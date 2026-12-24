@@ -5,204 +5,208 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Leeds map and tools</title>
 <meta name="description" content="A map around Lupton and St Marks in Leeds, with a currency converter and train prices." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <style>
   :root {
-    --bg: #E7EDF1;
-    --surface: #FFFFFF;
-    --stub: #F4F7F9;
-    --ink: #0F1E2E;
-    --muted: #556676;
-    --rule: #CBD5DD;
-    --accent: #F2B705;
-    --sq: #1D4F91;
-    --warn-bg: #FFF4E5;
-    --warn-ink: #7A3E00;
-    --condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
-    --body: "Barlow", system-ui, sans-serif;
+    --bg: #FFFFFF; --card: #F4F4F2; --raised: #FFFFFF; --ink: #1B1B1D; --muted: #67676C; --line: #E3E3E0;
+    --link: #0A6470; --glass: rgba(255, 255, 255, .78); --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -16px rgba(0, 0, 0, .18);
+    --note-bg: #FBF1E2; --note-ink: #6B4310; --tiles: saturate(.5) contrast(.94) brightness(1.04);
+    --font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0C141D; --surface: #14202C; --stub: #182633; --ink: #E6EDF3; --muted: #93A4B4;
-      --rule: #26384A; --sq: #7FB0F0; --warn-bg: #3A2A12; --warn-ink: #FFD59A;
+    :root {
+      --bg: #0E0E10; --card: #1A1A1D; --raised: #2A2A2E; --ink: #F3F3F1; --muted: #A0A0A6; --line: #303035;
+      --link: #6FC6D1; --glass: rgba(14, 14, 16, .76); --shadow: 0 12px 32px -16px rgba(0, 0, 0, .8);
+      --note-bg: #33281A; --note-ink: #F2D3A2; --tiles: invert(1) hue-rotate(180deg) saturate(.45) brightness(.92) contrast(.88);
       color-scheme: dark;
     }
   }
-  :root[data-theme="dark"] {
-    --bg: #0C141D; --surface: #14202C; --stub: #182633; --ink: #E6EDF3; --muted: #93A4B4;
-    --rule: #26384A; --sq: #7FB0F0; --warn-bg: #3A2A12; --warn-ink: #FFD59A;
-    color-scheme: dark;
-  }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 400 17px/1.55 var(--body); font-variant-numeric: tabular-nums;
-  }
-  a { color: var(--sq); text-underline-offset: 2px; }
-  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 48px; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  button, input, select, output { font: inherit; color: inherit; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  h1, h2 { font-weight: 700; letter-spacing: -.025em; line-height: 1.06; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(38px, 7vw, 76px); }
+  h2 { font-size: clamp(32px, 5vw, 52px); }
+  .lede { color: var(--muted); font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; margin: 12px 0 0; }
+  .footnote { color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .sub { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
 
-  /* Masthead */
-  .masthead { padding: 18px 0 12px; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; }
-  .masthead h1 { font: 700 28px/1.1 var(--condensed); margin: 0; }
-  .jump { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 16px; }
+  /* Top bar */
+  .bar { position: sticky; top: 0; z-index: 20; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
+  .bar strong { font-weight: 650; letter-spacing: -.01em; }
+  .jump { display: flex; gap: 4px; margin-right: -10px; }
+  .jump a { color: var(--ink); font-size: 15px; padding: 12px 10px; }
 
-  .notice { margin: 12px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 15px; }
-  .notice[hidden] { display: none; }
-
-  /* Sections */
-  section.block { padding: 40px 0 8px; }
-  h2 { font: 700 30px/1.1 var(--condensed); margin: 0 0 6px; }
-  .lede { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--surface); }
-  .seg button {
-    font: 600 15px/1 var(--body); color: var(--muted); background: none; border: 0; border-radius: 999px;
-    padding: 9px 16px; cursor: pointer;
-  }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-
-  .table-wrap { overflow-x: auto; background: var(--surface); border-radius: 12px; border: 1px solid var(--rule); }
-  table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 15px; }
-  th { text-align: left; font-weight: 500; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-  td { padding: 13px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  tbody tr:last-child td { border-bottom: 0; }
-  th.num, td.num { text-align: right; }
-  .fn { font: 700 20px/1.1 var(--condensed); display: block; }
-  .al { color: var(--muted); font-size: 14px; }
-  .when { white-space: nowrap; font-weight: 500; }
-  .sub { display: block; color: var(--muted); font-size: 13px; }
-  .price { font: 700 22px/1.1 var(--condensed); }
-  .more { margin: 10px 0 0; }
-  .more button { font: 600 15px/1 var(--body); color: var(--sq); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-
-  .chart-empty { color: var(--muted); padding: 40px 8px; text-align: center; margin: 0; }
-  .footnote { color: var(--muted); font-size: 14px; margin: 10px 0 0; max-width: 75ch; }
-
-  /* Converter and trains */
-  .tool-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 20px; }
-  .fx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px 16px; align-items: end; }
-  .fx-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-  .fx-side label { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
-  .field, .fx-side output {
-    font: 700 28px/1.2 var(--condensed); color: var(--ink); background: var(--stub); border: 1px solid var(--rule);
-    border-radius: 8px; padding: 9px 12px; min-width: 0; width: 100%;
-  }
-  .fx-side output { display: block; overflow-x: auto; white-space: nowrap; }
-  select.field { font: 600 17px/1.2 var(--body); width: auto; cursor: pointer; }
-  .field:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-  .btn {
-    font: 600 15px/1.2 var(--body); color: var(--surface); background: var(--ink); border: 1px solid var(--ink);
-    border-radius: 8px; padding: 11px 16px; cursor: pointer; text-decoration: none; display: inline-block;
-  }
-  .btn.quiet { background: none; color: var(--ink); border-color: var(--rule); }
-  .fx-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px 16px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--rule); }
-  .fx-quick div { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
-  .fx-quick dt { color: var(--muted); }
-  .fx-quick dd { margin: 0; font-weight: 600; }
-
-  .train-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 0 0 14px; }
-  .train-bar select.field { max-width: 100%; }
-  #trainModes[hidden] { display: none; }
-  .bests { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 14px; }
-  .bests div { min-width: 120px; }
-  .bests dt { color: var(--muted); font-size: 14px; }
-  .bests dd { margin: 0; font: 700 30px/1.1 var(--condensed); }
-  .bests dd small { font: 400 14px/1.4 var(--body); color: var(--muted); display: block; }
+  /* Shared controls */
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--card); }
+  .seg button { font-size: 15px; font-weight: 550; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 11px 18px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  .btn { display: inline-block; font-size: 16px; font-weight: 550; line-height: 1.2; color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 13px 22px; cursor: pointer; transition: opacity .2s; }
+  .btn:hover { opacity: .85; text-decoration: none; }
+  .more { margin: 0; text-align: center; }
+  .more button { color: var(--link); font-weight: 550; background: none; border: 0; padding: 16px 0; cursor: pointer; }
 
   /* Map: the page opens on it */
-  .map-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips button {
-    font: 600 15px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px;
-    padding: 10px 14px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap;
-  }
-  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-  .chips i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-  .map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+  .hero { padding: 56px 0 0; }
+  .hero-head { text-align: center; }
+  .map-bar { display: flex; flex-direction: column; gap: 14px; align-items: center; margin: 28px 0 24px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chips button { font-size: 15px; font-weight: 500; line-height: 1; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 11px 15px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; transition: background .25s, color .25s; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chips i { width: 10px; height: 10px; border-radius: 50%; }
+  .map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
   /* Capped, so the map stays a sensible size inside a tall embed such as Google Sites. */
-  #map { height: clamp(400px, 72vh, 640px); z-index: 0; background: var(--stub); }
-  #map .leaflet-popup-content { font: 400 15px/1.45 var(--body); color: #0F1E2E; margin: 14px 18px 14px 16px; }
-  #map .leaflet-popup-content strong { font-size: 17px; }
-  #map .go { display: inline-block; margin-top: 8px; padding: 10px 14px; border-radius: 8px; background: #0F1E2E; color: #fff; font-weight: 600; text-decoration: none; }
-  .pin {
-    width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(15, 30, 46, .5);
-    color: #fff; font: 700 16px/26px var(--condensed); text-align: center;
-  }
-  .pin.hall { width: 40px; height: 40px; line-height: 36px; font-size: 21px; color: #2B2100; }
-  .nearby { height: clamp(400px, 72vh, 640px); overflow-y: auto; border-left: 1px solid var(--rule); padding: 14px 18px; }
-  .nearby h2 { font-size: 22px; margin: 0 0 4px; }
+  #map, .nearby { height: clamp(420px, 70vh, 660px); border-radius: 28px; }
+  #map { z-index: 0; background: var(--card); font-family: var(--font); overflow: hidden; }
+  #map .leaflet-tile-pane { filter: var(--tiles); }
+  #map .leaflet-bar { border: 0; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 16px 0 0 16px; }
+  #map .leaflet-bar a { width: 42px; height: 42px; line-height: 42px; font-size: 20px; color: var(--ink); background: var(--glass); border-color: var(--line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #map .leaflet-control-attribution { background: var(--glass); color: var(--muted); border-radius: 10px 0 0 0; padding: 2px 10px; font-size: 11px; }
+  #map .leaflet-control-attribution a { color: inherit; }
+  #map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: var(--raised); color: var(--ink); box-shadow: var(--shadow); }
+  #map .leaflet-popup-content-wrapper { border-radius: 20px; }
+  #map .leaflet-popup-content { font: 400 15px/1.45 var(--font); margin: 16px 20px; }
+  #map .leaflet-popup-content strong { font-size: 18px; letter-spacing: -.01em; }
+  #map a.leaflet-popup-close-button { width: 36px; height: 36px; line-height: 34px; color: var(--muted); }
+  #map .go { margin-top: 12px; padding: 11px 18px; font-size: 15px; color: var(--bg); }
+  .pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .28); color: #fff; font: 650 13px/26px var(--font); text-align: center; }
+  .pin.hall { width: 42px; height: 42px; line-height: 36px; font-size: 18px; border-width: 3px; background: #1B1B1D; }
+  @media (prefers-color-scheme: dark) { .pin { border-color: #0E0E10; } .pin.hall { background: #F3F3F1; color: #1B1B1D; } }
+  .nearby { background: var(--card); overflow-y: auto; padding: 24px; }
+  .nearby h3 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 8px; }
   .place-list { list-style: none; margin: 0; padding: 0; }
-  .place-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .place-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
   .place-list li:last-child { border-bottom: 0; }
-  .place-list button { flex: 1; font: 600 16px/1.3 var(--body); color: var(--ink); background: none; border: 0; padding: 10px 0; cursor: pointer; text-align: left; }
-  .place-list button:hover { text-decoration: underline; }
-  .place-list button .sub { font-weight: 400; }
-  .place-list .far { white-space: nowrap; text-align: right; }
-  .place-list .far a { display: block; padding: 2px 0 8px; font-size: 14px; }
+  .place-list button { flex: 1; font-weight: 550; line-height: 1.35; text-align: left; background: none; border: 0; padding: 12px 0; cursor: pointer; }
+  .place-list .far { text-align: right; white-space: nowrap; font-size: 15px; }
+  .place-list .far a { display: block; font-size: 14px; padding: 2px 0 4px; }
   #moreNearby { display: none; }
 
+  /* Converter and trains */
+  section.block { padding: 112px 0 0; }
+  .block-head { text-align: center; margin: 0 0 36px; }
+  .fx-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; position: relative; }
+  .fx-side { background: var(--card); border-radius: 28px; padding: 28px 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+  .fx-side label { grid-column: 1 / -1; color: var(--muted); font-size: 16px; }
+  .fx-side input, .fx-side output { width: 100%; min-width: 0; font-size: clamp(40px, 5.4vw, 60px); font-weight: 650; letter-spacing: -.035em; line-height: 1.2; background: none; border: 0; border-radius: 10px; padding: 0; }
+  .fx-side output { display: block; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  select.field { font-size: 16px; font-weight: 550; line-height: 1.2; background: var(--raised); border: 0; border-radius: 999px; padding: 11px 14px; max-width: 100%; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+  #fxSwap { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; padding: 0; border: 4px solid var(--bg); font-size: 20px; }
+  #fxSwap:hover { opacity: 1; }
+  .fx-quick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+  .fx-quick div { text-align: center; padding: 14px 6px; border-radius: 20px; border: 1px solid var(--line); }
+  .fx-quick dt { color: var(--muted); font-size: 14px; }
+  .fx-quick dd { margin: 2px 0 0; font-weight: 600; }
+
+  .train-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin: 0 0 24px; }
+  #trainPickLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .train-bar select.field { background: var(--card); box-shadow: none; padding: 13px 16px; }
+  #trainModes[hidden] { display: none; }
+  .notice { padding: 14px 20px; border-radius: 18px; background: var(--note-bg); color: var(--note-ink); font-size: 15px; }
+  .notice[hidden] { display: none; }
+  .bests { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 0 0 16px; }
+  .bests div { background: var(--card); border-radius: 28px; padding: 26px 30px; }
+  .bests dt { color: var(--muted); font-size: 16px; }
+  .bests dd { margin: 4px 0 0; font-size: clamp(40px, 5vw, 56px); font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
+  .bests dd small { display: block; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4; color: var(--muted); margin-top: 4px; }
+  .table-wrap { background: var(--card); border-radius: 28px; padding: 8px 30px; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-size: 14px; font-weight: 400; color: var(--muted); padding: 14px 12px 14px 0; }
+  td { padding: 16px 12px 16px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  th.num, td.num { text-align: right; padding-right: 0; padding-left: 12px; white-space: nowrap; }
+  .fn { display: block; font-weight: 600; }
+  .al { color: var(--muted); font-size: 14px; }
+  .when, .price { white-space: nowrap; font-weight: 600; }
+  .chart-empty { color: var(--muted); padding: 48px 20px; text-align: center; margin: 0; }
+  .end { height: 96px; }
+
+  /* Sections ease in as they come into view. */
+  .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+
   @media (max-width: 820px) {
-    section.block { padding-top: 32px; }
-    .masthead { padding: 14px 0 10px; }
-    .masthead h1 { font-size: 25px; }
-    .jump a { padding: 4px 0; }
+    .wrap { padding: 0 20px; }
+    .bar .wrap { min-height: 48px; }
+    .jump a { padding: 12px 8px; }
+    section.block { padding-top: 80px; }
+    .block-head { margin-bottom: 24px; }
 
-    /* Filters scroll sideways in one line, and the map runs edge to edge. */
-    .map-bar { gap: 8px; }
-    #mapFrom { display: flex; width: 100%; }
-    #mapFrom button { flex: 1; padding: 11px 6px; }
-    .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
+    /* Headline, two rows of controls, then the map: all on the first screen. */
+    .hero { padding-top: 20px; }
+    .hero .lede { display: none; }
+    .map-bar { gap: 10px; margin: 16px 0 12px; align-items: stretch; }
+    .map-bar .seg button { flex: 1; padding: 12px 6px; }
+    .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 0 -20px; padding: 2px 20px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
-    .chips button { flex: none; padding: 12px 14px; }
-    .map-grid { display: block; margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; }
-    #map, .nearby { height: auto; }
-    #map { height: clamp(320px, 60vh, 520px); height: clamp(320px, 60svh, 520px); }
-    #map .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; }
-    .nearby { border-left: 0; border-top: 1px solid var(--rule); padding: 14px 16px 6px; overflow: visible; }
+    .chips button { flex: none; padding: 13px 15px; }
+    .map-grid { display: block; margin: 0 -10px; }
+    #map, .nearby { height: auto; border-radius: 24px; }
+    #map { height: clamp(320px, 62vh, 540px); height: clamp(320px, 62svh, 540px); }
+    #map .leaflet-bar { margin: 12px 0 0 12px; }
+    .nearby { margin-top: 10px; padding: 20px 20px 4px; overflow: visible; }
     .place-list:not(.open) li:nth-child(n+6) { display: none; }
-    #moreNearby.has-more { display: block; margin: 0; }
-    #moreNearby button, #trainMore button { padding: 12px 0; }
+    #moreNearby.has-more { display: block; border-top: 1px solid var(--line); }
 
-    .fx-row { grid-template-columns: 1fr; }
-    .fx-row .btn { justify-self: start; }
+    .fx-row { grid-template-columns: 1fr; gap: 10px; }
+    .fx-side { padding: 22px 24px; border-radius: 24px; }
+    .fx-side input, .fx-side output { font-size: 44px; }
+    .fx-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 
-    /* Each saved fare becomes a small card instead of a wide table row. */
-    #trainTable table { min-width: 0; }
-    #trainTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #trainTable tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px 12px; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
-    #trainTable tbody tr:last-child { border-bottom: 0; }
-    #trainTable td { border: 0; padding: 0; }
-    #trainTable td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
-    #trainTable td:nth-child(5) { grid-column: 3; grid-row: 1; }
-    #trainTable td:nth-child(6) { grid-column: 3; grid-row: 2; color: var(--muted); }
-    #trainTable td:nth-child(2) { grid-column: 1; grid-row: 2; }
-    #trainTable td:nth-child(3) { grid-column: 2; grid-row: 2; }
-    #trainTable td:nth-child(4) { grid-column: 1 / 4; grid-row: 3; color: var(--muted); font-size: 14px; }
-    #trainTable td:nth-child(4) .sub { display: inline; font-size: 14px; }
-    #trainTable td:nth-child(4) .sub::before { content: ", "; }
+    .bests { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .bests div { padding: 20px; border-radius: 24px; }
+    .bests dt { font-size: 15px; }
+    .bests dd { font-size: 34px; }
+
+    /* Each saved fare becomes a stacked entry instead of a wide table row. */
+    .table-wrap { padding: 4px 20px; border-radius: 24px; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px 12px; padding: 18px 0; border-top: 1px solid var(--line); }
+    tbody tr:first-child { border-top: 0; }
+    td, td.num { border: 0; padding: 0; }
+    td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
+    td:nth-child(5) { grid-column: 3; grid-row: 1; font-size: 20px; }
+    td:nth-child(6) { grid-column: 3; grid-row: 2; color: var(--muted); font-size: 15px; }
+    td:nth-child(2) { grid-column: 1; grid-row: 2; }
+    td:nth-child(3) { grid-column: 2; grid-row: 2; }
+    td:nth-child(4) { grid-column: 1 / 4; grid-row: 3; color: var(--muted); font-size: 14px; }
+    td:nth-child(4) .sub { display: inline; }
+    td:nth-child(4) .sub::before { content: ", "; }
   }
 </style>
+<script>if ("IntersectionObserver" in window) document.documentElement.classList.add("js");</script>
 </head>
 <body>
-<div class="wrap">
-  <header class="masthead">
-    <h1>Leeds map and tools</h1>
+<header class="bar">
+  <div class="wrap">
+    <strong>Leeds map</strong>
     <nav class="jump" aria-label="Sections">
       <a href="#places">Map</a>
-      <a href="#converter">Converter</a>
+      <a href="#converter">Money</a>
       <a href="#trains">Trains</a>
     </nav>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
   <main>
-    <section id="places" aria-label="Map">
+    <section class="hero" id="places" aria-labelledby="placeTitle">
+      <div class="hero-head">
+        <h1 id="placeTitle">Around Lupton.</h1>
+        <p class="lede">What's close, and how far it is.</p>
+      </div>
       <div class="map-bar">
         <div class="seg" role="group" aria-label="Show the area around" id="mapFrom"></div>
         <div class="chips" id="mapChips" role="group" aria-label="Show on the map"></div>
@@ -210,7 +214,7 @@
       <div class="map-grid">
         <div id="map" role="region" aria-label="Map of places near Lupton Residences and St Marks Residence"></div>
         <div class="nearby">
-          <h2 id="placeHead"></h2>
+          <h3 id="placeHead"></h3>
           <ul class="place-list" id="placeList"></ul>
           <p class="more" id="moreNearby"><button type="button"></button></p>
         </div>
@@ -218,38 +222,40 @@
       <p class="footnote">Distances are in a straight line, so the walk is longer. Check opening hours before you go.</p>
     </section>
 
-    <section class="block" id="converter" aria-labelledby="h-converter">
-      <h2 id="h-converter">Currency converter</h2>
-      <p class="lede" id="fxRate">Loading today's rates…</p>
-      <div class="tool-card">
-        <div class="fx-row">
-          <div class="fx-side">
-            <label for="fxAmount">You have</label>
-            <input class="field" id="fxAmount" inputmode="decimal" autocomplete="off" value="10" />
-            <select class="field" id="fxFrom" aria-label="Convert from"></select>
-          </div>
-          <button class="btn quiet" type="button" id="fxSwap">Swap</button>
-          <div class="fx-side">
-            <label for="fxTo">You get about</label>
-            <output id="fxResult" for="fxAmount fxFrom fxTo" aria-live="polite">–</output>
-            <select class="field" id="fxTo" aria-label="Convert to"></select>
-          </div>
-        </div>
-        <dl class="fx-quick" id="fxQuick"></dl>
+    <section class="block reveal" id="converter" aria-labelledby="h-converter">
+      <div class="block-head">
+        <h2 id="h-converter">Currency converter.</h2>
+        <p class="lede" id="fxRate">Loading today's rates…</p>
       </div>
-      <p class="footnote" id="fxNote">Your card or money changer will charge a little more than this rate.</p>
+      <div class="fx-row">
+        <div class="fx-side">
+          <label for="fxAmount">You have</label>
+          <input id="fxAmount" inputmode="decimal" autocomplete="off" value="10" />
+          <select class="field" id="fxFrom" aria-label="Convert from"></select>
+        </div>
+        <button class="btn" type="button" id="fxSwap" aria-label="Swap currencies"><span aria-hidden="true">&#8646;</span></button>
+        <div class="fx-side">
+          <label for="fxTo">You get about</label>
+          <output id="fxResult" for="fxAmount fxFrom fxTo" aria-live="polite">–</output>
+          <select class="field" id="fxTo" aria-label="Convert to"></select>
+        </div>
+      </div>
+      <dl class="fx-quick" id="fxQuick"></dl>
+      <p class="footnote" style="text-align:center">Your card or money changer will charge a little more than this rate.</p>
     </section>
 
-    <section class="block" id="trains" aria-labelledby="h-trains">
-      <h2 id="h-trains">Train, coach and flight prices</h2>
-      <p class="lede">One-way prices for the routes and dates you've looked up.</p>
+    <section class="block reveal" id="trains" aria-labelledby="h-trains">
+      <div class="block-head">
+        <h2 id="h-trains">Train and coach prices.</h2>
+        <p class="lede">One-way prices for the routes and dates you've looked up.</p>
+      </div>
       <div class="train-bar">
         <a class="btn" id="trainRun" target="_blank" rel="noopener noreferrer" href="https://github.com/yipinjustice1-oss/flight-price/actions/workflows/check-trains.yml">Look up a route</a>
         <label for="trainPick" class="al" id="trainPickLabel" hidden>Saved lookup</label>
         <select class="field" id="trainPick" hidden></select>
         <div class="seg" role="group" aria-label="Way to travel" id="trainModes" hidden></div>
       </div>
-      <p class="notice" id="trainNotice" style="margin:0 0 14px" hidden></p>
+      <p class="notice" id="trainNotice" hidden></p>
       <dl class="bests" id="trainBests"></dl>
       <div class="table-wrap" id="trainTable" hidden>
         <table>
@@ -270,6 +276,7 @@
       <p class="footnote" id="trainNote">Loading saved lookups…</p>
     </section>
   </main>
+  <div class="end"></div>
 
 </div>
 
@@ -476,12 +483,12 @@ function setupTrains() {
 /* ---------- Map ----------
    To add a pin, copy a line in PLACES. Positions are latitude, longitude from OpenStreetMap. */
 const PLACE_TYPES = {
-  hall: { name: "Halls", color: "#F2B705", letter: "" },
-  shop: { name: "Groceries", color: "#137A4B", letter: "G" },
-  health: { name: "Pharmacy and doctor", color: "#B42318", letter: "H" },
-  campus: { name: "Campus", color: "#1D4F91", letter: "C" },
-  station: { name: "Stations and stops", color: "#5B4B8A", letter: "T" },
-  other: { name: "Post and home", color: "#A66A00", letter: "P" },
+  hall: { name: "Halls", color: "", letter: "" },
+  shop: { name: "Groceries", color: "#2F7D5C", letter: "G" },
+  health: { name: "Pharmacy and doctor", color: "#BF4A3F", letter: "H" },
+  campus: { name: "Campus", color: "#33619C", letter: "C" },
+  station: { name: "Stations and stops", color: "#6D5CA6", letter: "T" },
+  other: { name: "Post and home", color: "#94691F", letter: "P" },
 };
 const PLACES = [
   { type: "hall", id: "lupton", letter: "L", name: "Lupton Residences", note: "Alma Road, LS6 2PG", at: [53.82204, -1.57620] },
@@ -529,7 +536,7 @@ function directions(p) {
 }
 function popupHtml(p) {
   const hall = hallById(MAP.from);
-  const away = p === hall ? "" : `<br>${distanceText(metres(hall.at, p.at))} from ${esc(hallName(hall))}<br><a class="go" href="${esc(directions(p))}" target="_blank" rel="noopener noreferrer">Walking directions</a>`;
+  const away = p === hall ? "" : `<br>${distanceText(metres(hall.at, p.at))} from ${esc(hallName(hall))}<br><a class="btn go" href="${esc(directions(p))}" target="_blank" rel="noopener noreferrer">Walking directions</a>`;
   return `<strong>${esc(p.name)}</strong><br>${esc(p.note)}${away}`;
 }
 function isShown(type) { return MAP.show === "all" || MAP.show === type; }
@@ -541,6 +548,7 @@ function renderPlaces() {
   const types = Object.entries(PLACE_TYPES).filter(([t]) => t !== "hall");
   $("mapChips").innerHTML = `<button type="button" data-type="all" aria-pressed="${MAP.show === "all"}">All</button>` + types.map(([t, c]) => `<button type="button" data-type="${t}" aria-pressed="${MAP.show === t}"><i style="background:${c.color}"></i>${c.name}</button>`).join("");
   const rows = PLACES.map((p, i) => ({ p, i, m: metres(hall.at, p.at) })).filter(({ p }) => p !== hall && isShown(p.type)).sort((a, b) => a.m - b.m);
+  $("placeTitle").textContent = MAP.view === "area" ? "Around Leeds." : `Around ${hallName(hall)}.`;
   $("placeHead").textContent = `Nearest to ${hallName(hall)}`;
   $("placeList").innerHTML = rows.map(({ p, i, m }) => `<li>
     <button type="button" data-place="${i}">${esc(p.name)}<span class="sub">${esc(p.note)}</span></button>
@@ -597,8 +605,8 @@ function setupMap() {
   Object.keys(PLACE_TYPES).forEach((t) => { MAP.layers[t] = L.layerGroup().addTo(map); });
   frameMap();
   const markers = PLACES.map((p) => {
-    const c = PLACE_TYPES[p.type], size = p.type === "hall" ? 40 : 30;
-    const icon = L.divIcon({ className: "", iconSize: [size, size], html: `<div class="pin ${p.type}" style="background:${c.color}">${p.letter || c.letter}</div>` });
+    const c = PLACE_TYPES[p.type], size = p.type === "hall" ? 42 : 30;
+    const icon = L.divIcon({ className: "", iconSize: [size, size], html: `<div class="pin ${p.type}" ${c.color ? ` style="background:${c.color}"` : ""}>${p.letter || c.letter}</div>` });
     return L.marker(p.at, { icon, title: p.name, alt: p.name }).bindPopup(() => popupHtml(p)).addTo(MAP.layers[p.type]);
   });
   $("placeList").addEventListener("click", (e) => {
@@ -611,6 +619,17 @@ function setupMap() {
   });
 }
 
+/* ---------- Motion ---------- */
+function setupReveal() {
+  const blocks = [...document.querySelectorAll(".reveal")], show = (b) => b.classList.add("in");
+  if (!("IntersectionObserver" in window)) { blocks.forEach(show); return; }
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { show(e.target); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  blocks.forEach((b) => seen.observe(b));
+  /* Never leave a section hidden if the browser doesn't report it, as some embeds don't. */
+  setTimeout(() => blocks.forEach(show), 4000);
+}
+
+setupReveal();
 setupMap();
 setupConverter();
 setupTrains();
