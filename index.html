@@ -1118,7 +1118,7 @@ function setupMap() {
     const icon = L.divIcon({ className: "", iconSize: [size, size], html: `<div class="pin ${p.type}" style="background:${c.color}">${p.letter || c.letter}</div>` });
     return L.marker(p.at, { icon, title: p.name, alt: p.name, zIndexOffset: p.type === "hall" ? 1000 : 0 }).bindPopup(() => popupHtml(p)).addTo(MAP.layers[p.type]);
   });
-  map.fitBounds(L.latLngBounds(PLACES.filter((p) => p.type !== "other").map((p) => p.at)), { padding: [20, 20] });
+  map.fitBounds(L.latLngBounds(PLACES.filter((p) => ["hall", "campus", "health"].includes(p.type)).map((p) => p.at)), { padding: [20, 20] });
   $("placeList").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
