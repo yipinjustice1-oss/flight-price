@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Leeds map and tools</title>
+<meta name="description" content="A map around Lupton and St Marks in Leeds, with a currency converter and train prices." />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #FFFFFF; --card: #F4F4F2; --raised: #FFFFFF; --ink: #1B1B1D; --muted: #67676C; --line: #E3E3E0;
+    --link: #0A6470; --glass: rgba(255, 255, 255, .78); --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -16px rgba(0, 0, 0, .18);
+    --note-bg: #FBF1E2; --note-ink: #6B4310; --tiles: saturate(.5) contrast(.94) brightness(1.04);
+    --font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color-scheme: light;
+  }
+  @media all {
+    :root {
+      --bg: #0E0E10; --card: #1A1A1D; --raised: #2A2A2E; --ink: #F3F3F1; --muted: #A0A0A6; --line: #303035;
+      --link: #6FC6D1; --glass: rgba(14, 14, 16, .76); --shadow: 0 12px 32px -16px rgba(0, 0, 0, .8);
+      --note-bg: #33281A; --note-ink: #F2D3A2; --tiles: invert(1) hue-rotate(180deg) saturate(.45) brightness(.92) contrast(.88);
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  button, input, select, output { font: inherit; color: inherit; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  h1, h2 { font-weight: 700; letter-spacing: -.025em; line-height: 1.06; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(38px, 7vw, 76px); }
+  h2 { font-size: clamp(32px, 5vw, 52px); }
+  .lede { color: var(--muted); font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; margin: 12px 0 0; }
+  .footnote { color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .sub { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+
+  /* Top bar */
+  .bar { position: sticky; top: 0; z-index: 20; background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
+  .bar strong { font-weight: 650; letter-spacing: -.01em; }
+  .jump { display: flex; gap: 4px; margin-right: -10px; }
+  .jump a { color: var(--ink); font-size: 15px; padding: 12px 10px; }
+
+  /* Shared controls */
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--card); }
+  .seg button { font-size: 15px; font-weight: 550; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 11px 18px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  .btn { display: inline-block; font-size: 16px; font-weight: 550; line-height: 1.2; color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 13px 22px; cursor: pointer; transition: opacity .2s; }
+  .btn:hover { opacity: .85; text-decoration: none; }
+  .more { margin: 0; text-align: center; }
+  .more button { color: var(--link); font-weight: 550; background: none; border: 0; padding: 16px 0; cursor: pointer; }
+
+  /* Map: the page opens on it */
+  .hero { padding: 56px 0 0; }
+  .hero-head { text-align: center; }
+  .map-bar { display: flex; flex-direction: column; gap: 14px; align-items: center; margin: 28px 0 24px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chips button { font-size: 15px; font-weight: 500; line-height: 1; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 11px 15px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; transition: background .25s, color .25s; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chips i { width: 10px; height: 10px; border-radius: 50%; }
+  .map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+  /* Capped, so the map stays a sensible size inside a tall embed such as Google Sites. */
+  #map, .nearby { height: clamp(420px, 70vh, 660px); border-radius: 28px; }
+  #map { z-index: 0; background: var(--card); font-family: var(--font); overflow: hidden; }
+  #map .leaflet-tile-pane { filter: var(--tiles); }
+  #map .leaflet-bar { border: 0; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin: 16px 0 0 16px; }
+  #map .leaflet-bar a { width: 42px; height: 42px; line-height: 42px; font-size: 20px; color: var(--ink); background: var(--glass); border-color: var(--line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #map .leaflet-control-attribution { background: var(--glass); color: var(--muted); border-radius: 10px 0 0 0; padding: 2px 10px; font-size: 11px; }
+  #map .leaflet-control-attribution a { color: inherit; }
+  #map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: var(--raised); color: var(--ink); box-shadow: var(--shadow); }
+  #map .leaflet-popup-content-wrapper { border-radius: 20px; }
+  #map .leaflet-popup-content { font: 400 15px/1.45 var(--font); margin: 16px 20px; }
+  #map .leaflet-popup-content strong { font-size: 18px; letter-spacing: -.01em; }
+  #map a.leaflet-popup-close-button { width: 36px; height: 36px; line-height: 34px; color: var(--muted); }
+  #map .go { margin-top: 12px; padding: 11px 18px; font-size: 15px; color: var(--bg); }
+  .pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .28); color: #fff; font: 650 13px/26px var(--font); text-align: center; }
+  .pin.hall { width: 42px; height: 42px; line-height: 36px; font-size: 18px; border-width: 3px; background: #1B1B1D; }
+  @media all { .pin { border-color: #0E0E10; } .pin.hall { background: #F3F3F1; color: #1B1B1D; } }
+  .nearby { background: var(--card); overflow-y: auto; padding: 24px; }
+  .nearby h3 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 8px; }
+  .place-list { list-style: none; margin: 0; padding: 0; }
+  .place-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+  .place-list li:last-child { border-bottom: 0; }
+  .place-list button { flex: 1; font-weight: 550; line-height: 1.35; text-align: left; background: none; border: 0; padding: 12px 0; cursor: pointer; }
+  .place-list .far { text-align: right; white-space: nowrap; font-size: 15px; }
+  .place-list .far a { display: block; font-size: 14px; padding: 2px 0 4px; }
+  #moreNearby { display: none; }
+
+  /* Converter and trains */
+  section.block { padding: 112px 0 0; }
+  .block-head { text-align: center; margin: 0 0 36px; }
+  .fx-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; position: relative; }
+  .fx-side { background: var(--card); border-radius: 28px; padding: 28px 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+  .fx-side label { grid-column: 1 / -1; color: var(--muted); font-size: 16px; }
+  .fx-side input, .fx-side output { width: 100%; min-width: 0; font-size: clamp(40px, 5.4vw, 60px); font-weight: 650; letter-spacing: -.035em; line-height: 1.2; background: none; border: 0; border-radius: 10px; padding: 0; }
+  .fx-side output { display: block; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  select.field { font-size: 16px; font-weight: 550; line-height: 1.2; background: var(--raised); border: 0; border-radius: 999px; padding: 11px 14px; max-width: 100%; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+  #fxSwap { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; padding: 0; border: 4px solid var(--bg); font-size: 20px; }
+  #fxSwap:hover { opacity: 1; }
+  .fx-quick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+  .fx-quick div { text-align: center; padding: 14px 6px; border-radius: 20px; border: 1px solid var(--line); }
+  .fx-quick dt { color: var(--muted); font-size: 14px; }
+  .fx-quick dd { margin: 2px 0 0; font-weight: 600; }
+
+  .train-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin: 0 0 24px; }
+  #trainPickLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .train-bar select.field { background: var(--card); box-shadow: none; padding: 13px 16px; }
+  #trainModes[hidden] { display: none; }
+  .notice { padding: 14px 20px; border-radius: 18px; background: var(--note-bg); color: var(--note-ink); font-size: 15px; }
+  .notice[hidden] { display: none; }
+  .bests { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 0 0 16px; }
+  .bests div { background: var(--card); border-radius: 28px; padding: 26px 30px; }
+  .bests dt { color: var(--muted); font-size: 16px; }
+  .bests dd { margin: 4px 0 0; font-size: clamp(40px, 5vw, 56px); font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
+  .bests dd small { display: block; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4; color: var(--muted); margin-top: 4px; }
+  .table-wrap { background: var(--card); border-radius: 28px; padding: 8px 30px; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-size: 14px; font-weight: 400; color: var(--muted); padding: 14px 12px 14px 0; }
+  td { padding: 16px 12px 16px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  th.num, td.num { text-align: right; padding-right: 0; padding-left: 12px; white-space: nowrap; }
+  .fn { display: block; font-weight: 600; }
+  .al { color: var(--muted); font-size: 14px; }
+  .when, .price { white-space: nowrap; font-weight: 600; }
+  .chart-empty { color: var(--muted); padding: 48px 20px; text-align: center; margin: 0; }
+  .end { height: 96px; }
+
+  /* Sections ease in as they come into view. */
+  .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 820px) {
+    .wrap { padding: 0 20px; }
+    .bar .wrap { min-height: 48px; }
+    .jump a { padding: 12px 8px; }
+    section.block { padding-top: 80px; }
+    .block-head { margin-bottom: 24px; }
+
+    /* Headline, two rows of controls, then the map: all on the first screen. */
+    .hero { padding-top: 20px; }
+    .hero .lede { display: none; }
+    .map-bar { gap: 10px; margin: 16px 0 12px; align-items: stretch; }
+    .map-bar .seg button { flex: 1; padding: 12px 6px; }
+    .chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 0 -20px; padding: 2px 20px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips button { flex: none; padding: 13px 15px; }
+    .map-grid { display: block; margin: 0 -10px; }
+    #map, .nearby { height: auto; border-radius: 24px; }
+    #map { height: clamp(320px, 62vh, 540px); height: clamp(320px, 62svh, 540px); }
+    #map .leaflet-bar { margin: 12px 0 0 12px; }
+    .nearby { margin-top: 10px; padding: 20px 20px 4px; overflow: visible; }
+    .place-list:not(.open) li:nth-child(n+6) { display: none; }
+    #moreNearby.has-more { display: block; border-top: 1px solid var(--line); }
+
+    .fx-row { grid-template-columns: 1fr; gap: 10px; }
+    .fx-side { padding: 22px 24px; border-radius: 24px; }
+    .fx-side input, .fx-side output { font-size: 44px; }
+    .fx-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+
+    .bests { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .bests div { padding: 20px; border-radius: 24px; }
+    .bests dt { font-size: 15px; }
+    .bests dd { font-size: 34px; }
+
+    /* Each saved fare becomes a stacked entry instead of a wide table row. */
+    .table-wrap { padding: 4px 20px; border-radius: 24px; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px 12px; padding: 18px 0; border-top: 1px solid var(--line); }
+    tbody tr:first-child { border-top: 0; }
+    td, td.num { border: 0; padding: 0; }
+    td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
+    td:nth-child(5) { grid-column: 3; grid-row: 1; font-size: 20px; }
+    td:nth-child(6) { grid-column: 3; grid-row: 2; color: var(--muted); font-size: 15px; }
+    td:nth-child(2) { grid-column: 1; grid-row: 2; }
+    td:nth-child(3) { grid-column: 2; grid-row: 2; }
+    td:nth-child(4) { grid-column: 1 / 4; grid-row: 3; color: var(--muted); font-size: 14px; }
+    td:nth-child(4) .sub { display: inline; }
+    td:nth-child(4) .sub::before { content: ", "; }
+  }
+</style>
+<script>if ("IntersectionObserver" in window) document.documentElement.classList.add("js");</script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <strong>Leeds map</strong>
+    <nav class="jump" aria-label="Sections">
+      <a href="#places">Map</a>
+      <a href="#converter">Money</a>
+      <a href="#trains">Trains</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <main>
+    <section class="hero" id="places" aria-labelledby="placeTitle">
+      <div class="hero-head">
+        <h1 id="placeTitle">Around Lupton.</h1>
+        <p class="lede">What's close, and how far it is.</p>
+      </div>
+      <div class="map-bar">
+        <div class="seg" role="group" aria-label="Show the area around" id="mapFrom"></div>
+        <div class="chips" id="mapChips" role="group" aria-label="Show on the map"></div>
+      </div>
+      <div class="map-grid">
+        <div id="map" role="region" aria-label="Map of places near Lupton Residences and St Marks Residence"></div>
+        <div class="nearby">
+          <h3 id="placeHead"></h3>
+          <ul class="place-list" id="placeList"></ul>
+          <p class="more" id="moreNearby"><button type="button"></button></p>
+        </div>
+      </div>
+      <p class="footnote">Distances are in a straight line, so the walk is longer. Check opening hours before you go.</p>
+    </section>
+
+    <section class="block reveal" id="converter" aria-labelledby="h-converter">
+      <div class="block-head">
+        <h2 id="h-converter">Currency converter.</h2>
+        <p class="lede" id="fxRate">Loading today's rates…</p>
+      </div>
+      <div class="fx-row">
+        <div class="fx-side">
+          <label for="fxAmount">You have</label>
+          <input id="fxAmount" inputmode="decimal" autocomplete="off" value="10" />
+          <select class="field" id="fxFrom" aria-label="Convert from"></select>
+        </div>
+        <button class="btn" type="button" id="fxSwap" aria-label="Swap currencies"><span aria-hidden="true">&#8646;</span></button>
+        <div class="fx-side">
+          <label for="fxTo">You get about</label>
+          <output id="fxResult" for="fxAmount fxFrom fxTo" aria-live="polite">–</output>
+          <select class="field" id="fxTo" aria-label="Convert to"></select>
+        </div>
+      </div>
+      <dl class="fx-quick" id="fxQuick"></dl>
+      <p class="footnote" style="text-align:center">Your card or money changer will charge a little more than this rate.</p>
+    </section>
+
+    <section class="block reveal" id="trains" aria-labelledby="h-trains">
+      <div class="block-head">
+        <h2 id="h-trains">Train and coach prices.</h2>
+        <p class="lede">One-way prices for the routes and dates you've looked up.</p>
+      </div>
+      <div class="train-bar">
+        <a class="btn" id="trainRun" target="_blank" rel="noopener noreferrer" href="https://github.com/yipinjustice1-oss/flight-price/actions/workflows/check-trains.yml">Look up a route</a>
+        <label for="trainPick" class="al" id="trainPickLabel" hidden>Saved lookup</label>
+        <select class="field" id="trainPick" hidden></select>
+        <div class="seg" role="group" aria-label="Way to travel" id="trainModes" hidden></div>
+      </div>
+      <p class="notice" id="trainNotice" hidden></p>
+      <dl class="bests" id="trainBests"></dl>
+      <div class="table-wrap" id="trainTable" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Travel with</th>
+              <th scope="col">Leaves</th>
+              <th scope="col">Arrives</th>
+              <th scope="col">Journey</th>
+              <th scope="col" class="num">Price</th>
+              <th scope="col" class="num">In SGD</th>
+            </tr>
+          </thead>
+          <tbody id="trainRows"></tbody>
+        </table>
+      </div>
+      <p class="more" id="trainMore" hidden><button type="button"></button></p>
+      <p class="footnote" id="trainNote">Loading saved lookups…</p>
+    </section>
+  </main>
+  <div class="end"></div>
+
+</div>
+
+<script>
+/* ---------- Shared helpers ---------- */
+const REPO = { owner: "yipinjustice1-oss", repo: "flight-price", branch: "main" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/* "2027-01-17 23:25" is local time at that place; treat it as a wall-clock value. */
+function parseLocal(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s || "");
+  if (!m) return null;
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)));
+}
+function fmtDay(d) { return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; }
+function fmtTime(d) { return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; }
+function isoDate(d) { return d.toISOString().slice(0, 10); }
+function fmtStamp(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "–";
+  const sgt = new Date(d.getTime() + 8 * 3600e3);
+  return `${fmtDay(sgt)}, ${fmtTime(sgt)} SGT`;
+}
+function fmtDuration(min) { return min ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : ""; }
+
+/* ---------- Currency converter ---------- */
+const FX = { rates: null, date: null, saved: false };
+const CURRENCIES = { GBP: { name: "Pounds", sign: "£" }, EUR: { name: "Euros", sign: "€" }, SGD: { name: "Singapore dollars", sign: "S$" } };
+const FX_STORE = "fx-rates-v2";
+/* Two free sources, no key. README.md ("Where the numbers come from") says why there are two. */
+const FX_MARKET = "https://hexarate.paikama.co/api/rates/GBP/";
+const FX_BANKS = "https://api.frankfurter.dev/v2/rates?base=GBP&quotes=SGD,EUR";
+const FX_MAX_GAP = 0.02;
+
+function fxConvert(amount, from, to) {
+  return FX.rates ? (amount / FX.rates[from]) * FX.rates[to] : null;
+}
+function fxFormat(n, code) {
+  return CURRENCIES[code].sign + n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+/* Browsers can block storage inside an embedded page, so every use is guarded. */
+function store(key, value) {
+  try {
+    if (value === undefined) return JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) { /* storage is off: carry on without it */ }
+  return null;
+}
+
+async function getJson(url) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: stop.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+/* The market's mid rate, taken once a day just after midnight UTC (8 am in Singapore). */
+async function marketRates() {
+  const [sgd, eur] = (await Promise.all(["SGD", "EUR"].map((c) => getJson(`${FX_MARKET}${c}/latest`)))).map((r) => r.data);
+  const rates = { GBP: 1, EUR: eur.mid / (eur.unit || 1), SGD: sgd.mid / (sgd.unit || 1) };
+  if (!(rates.EUR > 0 && rates.SGD > 0) || isNaN(new Date(sgd.timestamp))) throw new Error("rates missing");
+  return { rates, date: sgd.timestamp };
+}
+/* An average of central banks' published rates: steadier, but up to a few days behind the market. */
+async function bankRates() {
+  const rows = await getJson(FX_BANKS);
+  const rate = (q) => rows.find((r) => r.quote === q);
+  const sgd = rate("SGD"), eur = rate("EUR");
+  if (!(sgd && sgd.rate > 0 && eur && eur.rate > 0)) throw new Error("rates missing");
+  return { rates: { GBP: 1, EUR: eur.rate, SGD: sgd.rate }, date: sgd.date };
+}
+/* Use the market rate unless it's old or far from the banks' average, which would mean a bad quote. */
+function pickRates(market, banks) {
+  if (!market) return banks;
+  const old = Date.now() - new Date(market.date) > 4 * 864e5;
+  const off = banks && ["EUR", "SGD"].some((c) => Math.abs(market.rates[c] / banks.rates[c] - 1) > FX_MAX_GAP);
+  return banks && (old || off) ? banks : market;
+}
+
+async function loadRates() {
+  FX.loadedAt = Date.now();
+  const [market, banks] = await Promise.all([marketRates().catch(() => null), bankRates().catch(() => null)]);
+  const best = pickRates(market, banks);
+  if (best) {
+    Object.assign(FX, best, { saved: false });
+    store(FX_STORE, best);
+  } else {
+    const old = store(FX_STORE);
+    if (old && old.rates) Object.assign(FX, old, { saved: true });
+  }
+  renderConverter();
+  renderTrains();
+}
+
+function renderConverter() {
+  const from = $("fxFrom").value, to = $("fxTo").value;
+  if (!FX.rates) {
+    $("fxRate").textContent = "Exchange rates couldn't be loaded. Reload the page to try again.";
+    $("fxResult").textContent = "–";
+    $("fxQuick").innerHTML = "";
+    return;
+  }
+  const one = fxConvert(1, from, to);
+  $("fxRate").textContent = `${CURRENCIES[from].sign}1 is about ${CURRENCIES[to].sign}${one.toFixed(4)}. ${FX.saved ? "Today's rate couldn't be loaded, so this is the last one saved, from" : "Rate from"} ${FX.date.length > 10 ? fmtStamp(FX.date) : fmtDay(parseLocal(FX.date))}.`;
+  const amount = Number($("fxAmount").value.replace(/[,\s]/g, ""));
+  $("fxResult").textContent = $("fxAmount").value.trim() && Number.isFinite(amount) && amount >= 0 ? fxFormat(fxConvert(amount, from, to), to) : "–";
+  $("fxQuick").innerHTML = [5, 10, 20, 50, 100, 500].map((n) => `<div><dt>${CURRENCIES[from].sign}${n}</dt><dd>${fxFormat(fxConvert(n, from, to), to)}</dd></div>`).join("");
+}
+
+function setupConverter() {
+  const options = Object.entries(CURRENCIES).map(([code, c]) => `<option value="${code}">${code}</option>`).join("");
+  const from = $("fxFrom"), to = $("fxTo");
+  from.innerHTML = to.innerHTML = options;
+  from.value = "GBP";
+  to.value = "SGD";
+  let last = { from: from.value, to: to.value };
+  /* Picking the currency already on the other side swaps the two. */
+  const changed = (side, other) => () => {
+    if (side.value === other.value) other.value = side === from ? last.from : last.to;
+    last = { from: from.value, to: to.value };
+    renderConverter();
+  };
+  from.addEventListener("change", changed(from, to));
+  to.addEventListener("change", changed(to, from));
+  $("fxAmount").addEventListener("input", renderConverter);
+  $("fxSwap").addEventListener("click", () => {
+    [from.value, to.value] = [to.value, from.value];
+    last = { from: from.value, to: to.value };
+    renderConverter();
+  });
+  loadRates();
+  /* A tab left open picks up the new day's rate when you come back to it. */
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - FX.loadedAt > 3600e3) loadRates();
+  });
+}
+
+/* ---------- Train prices ---------- */
+const MODE_NAMES = { train: "Train", coach: "Coach", flight: "Flight", ferry: "Ferry" };
+const TRAINS = { data: null, key: null, mode: "all", all: false, failed: false };
+const TRAIN_ROWS = 6;
+
+async function loadTrains() {
+  const raw = `https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/${REPO.branch}/data/trains.json`;
+  const override = new URLSearchParams(location.search).get("trains");
+  for (const url of override ? [override] : [`${raw}?t=${Date.now()}`, `data/trains.json?t=${Date.now()}`]) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      TRAINS.data = await res.json();
+      break;
+    } catch (e) { /* try the next address */ }
+  }
+  TRAINS.failed = !TRAINS.data;
+  renderTrains();
+}
+
+function peopleText(p) {
+  const n = p.under26 + p.adults + p.over57;
+  const parts = [[p.under26, "under 26"], [p.adults, "aged 26 to 57"], [p.over57, "58 or over"]].filter(([c]) => c);
+  return parts.length === 1 ? `${n} ${n === 1 ? "person" : "people"} ${parts[0][1]}` : `${n} people (${parts.map(([c, t]) => `${c} ${t}`).join(", ")})`;
+}
+
+/* Upcoming trips first, soonest at the top; past ones after them. */
+function savedSearches() {
+  const today = isoDate(new Date());
+  return Object.entries((TRAINS.data || {}).searches || {}).sort(([, a], [, b]) => (a.date < today) - (b.date < today) || a.date.localeCompare(b.date) || b.fetchedAt.localeCompare(a.fetchedAt));
+}
+
+function renderTrains() {
+  if (!TRAINS.data) {
+    if (TRAINS.failed) $("trainNote").textContent = "Saved lookups couldn't be loaded.";
+    return;
+  }
+  const run = TRAINS.data.lastRun || {}, saved = savedSearches();
+  $("trainNotice").hidden = run.status !== "error";
+  $("trainNotice").textContent = run.status === "error" ? `The last lookup didn't work. ${String(run.message || "").replace(/\.+$/, "")}.` : "";
+
+  const pick = $("trainPick"), has = saved.length > 0;
+  pick.hidden = $("trainPickLabel").hidden = $("trainModes").hidden = $("trainTable").hidden = !has;
+  if (!has) {
+    $("trainBests").innerHTML = "";
+    $("trainNote").textContent = `No lookups saved yet. Press the button, choose Run workflow, then pick the two places and the date. Prices show here about a minute later.`;
+    return;
+  }
+  if (!TRAINS.data.searches[TRAINS.key]) TRAINS.key = saved[0][0];
+  pick.innerHTML = saved.map(([k, s]) => `<option value="${esc(k)}">${esc(s.from)} to ${esc(s.to)}, ${fmtDay(parseLocal(s.date))}${s.earliest ? ` from ${esc(s.earliest)}` : ""}</option>`).join("");
+  pick.value = TRAINS.key;
+
+  const s = TRAINS.data.searches[TRAINS.key];
+  const modes = Object.keys(MODE_NAMES).filter((m) => s.journeys.some((j) => j.mode === m));
+  if (TRAINS.mode !== "all" && !modes.includes(TRAINS.mode)) TRAINS.mode = "all";
+  $("trainModes").innerHTML = ["all", ...modes].map((m) => `<button type="button" data-mode="${m}" aria-pressed="${m === TRAINS.mode}">${m === "all" ? "All" : MODE_NAMES[m]}</button>`).join("");
+
+  const sgd = (gbp) => { const v = fxConvert(gbp, "GBP", "SGD"); return v === null ? "–" : fxFormat(v, "SGD"); };
+  $("trainBests").innerHTML = modes.map((m) => {
+    const best = Math.min(...s.journeys.filter((j) => j.mode === m).map((j) => j.price));
+    const past = (s.checks || []).slice(0, -1).map((c) => c.best[m]).filter((v) => typeof v === "number");
+    const diff = past.length ? best - past[past.length - 1] : 0;
+    const move = Math.abs(diff) >= 0.01 ? `${diff < 0 ? "down" : "up"} ${fxFormat(Math.abs(diff), "GBP")} since the last lookup` : FX.rates ? `about ${sgd(best)}` : "";
+    return `<div><dt>Cheapest ${MODE_NAMES[m].toLowerCase()}</dt><dd>${fxFormat(best, "GBP")}<small>${move}</small></dd></div>`;
+  }).join("");
+
+  const rows = s.journeys.filter((j) => TRAINS.mode === "all" || j.mode === TRAINS.mode).sort((a, b) => a.price - b.price || a.depTime.localeCompare(b.depTime));
+  const shown = TRAINS.all ? rows : rows.slice(0, TRAIN_ROWS), more = $("trainMore");
+  more.hidden = rows.length <= TRAIN_ROWS;
+  more.querySelector("button").textContent = TRAINS.all ? "Show fewer" : `Show all ${rows.length} options`;
+  $("trainRows").innerHTML = shown.map((j) => {
+    const dep = parseLocal(j.depTime), arr = parseLocal(j.arrTime);
+    const nextDay = dep && arr && isoDate(arr) !== isoDate(dep) ? ` ${fmtDay(arr)}` : "";
+    const name = esc(j.company || MODE_NAMES[j.mode]);
+    const safeLink = /^https:\/\/([a-z0-9-]+\.)*omio\.(com|co\.uk)\//.test(j.link || "");
+    return `<tr>
+      <td><span class="fn">${safeLink ? `<a href="${esc(j.link)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name}</span><span class="al">${MODE_NAMES[j.mode] || ""}${j.nearby ? ", nearby stop" : ""}</span></td>
+      <td><span class="when">${dep ? fmtTime(dep) : "–"}</span><span class="sub">${esc(j.depStation || "")}</span></td>
+      <td><span class="when">${arr ? fmtTime(arr) : "–"}${nextDay}</span><span class="sub">${esc(j.arrStation || "")}</span></td>
+      <td>${fmtDuration(j.durationMin) || "–"}<span class="sub">${j.changes ? `${j.changes} change${j.changes > 1 ? "s" : ""}` : "Direct"}${j.ticketsLeft ? `, ${j.ticketsLeft} left` : ""}</span></td>
+      <td class="num"><span class="price">${fxFormat(j.price, "GBP")}</span></td>
+      <td class="num">${sgd(j.price)}</td>
+    </tr>`;
+  }).join("");
+  $("trainNote").textContent = `Checked ${fmtStamp(s.fetchedAt)} for ${peopleText(s.people)}, one way, total price. No railcard is applied.`;
+}
+
+function setupTrains() {
+  $("trainPick").addEventListener("change", (e) => { TRAINS.key = e.target.value; renderTrains(); });
+  $("trainModes").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) { TRAINS.mode = b.dataset.mode; renderTrains(); }
+  });
+  $("trainMore").addEventListener("click", () => { TRAINS.all = !TRAINS.all; renderTrains(); });
+  loadTrains();
+}
+
+/* ---------- Map ----------
+   To add a pin, copy a line in PLACES. Positions are latitude, longitude from OpenStreetMap. */
+const PLACE_TYPES = {
+  hall: { name: "Halls", color: "", letter: "" },
+  shop: { name: "Groceries", color: "#2F7D5C", letter: "G" },
+  health: { name: "Pharmacy and doctor", color: "#BF4A3F", letter: "H" },
+  campus: { name: "Campus", color: "#33619C", letter: "C" },
+  station: { name: "Stations and stops", color: "#6D5CA6", letter: "T" },
+  other: { name: "Post and home", color: "#94691F", letter: "P" },
+};
+const PLACES = [
+  { type: "hall", id: "lupton", letter: "L", name: "Lupton Residences", note: "Alma Road, LS6 2PG", at: [53.82204, -1.57620] },
+  { type: "hall", id: "stmarks", letter: "S", name: "St Marks Residence", note: "St Marks Street, LS2 9EL", at: [53.81085, -1.55453] },
+  { type: "shop", name: "Sainsbury's", note: "Otley Road, Headingley", at: [53.82196, -1.57808] },
+  { type: "shop", name: "Co-op Food", note: "Cardigan Road", at: [53.81221, -1.57699] },
+  { type: "shop", name: "Aldi, Meanwood", note: "Stonegate Road", at: [53.82837, -1.56461] },
+  { type: "shop", name: "Waitrose", note: "Green Road, Meanwood", at: [53.82846, -1.56769] },
+  { type: "shop", name: "Aldi, Burley", note: "Evanston Avenue, Cardigan Fields", at: [53.80563, -1.58403] },
+  { type: "shop", name: "Asda", note: "Kirkstall Road", at: [53.80725, -1.58710] },
+  { type: "shop", name: "Continental Supermarket", note: "Brudenell Grove, Hyde Park", at: [53.81146, -1.56791] },
+  { type: "shop", name: "Co-op, student union", note: "Lifton Place, on campus", at: [53.80662, -1.55607] },
+  { type: "shop", name: "Taste the Orient", note: "Blenheim Terrace, by campus", at: [53.80738, -1.55118] },
+  { type: "health", name: "Boots", note: "Otley Road, Headingley", at: [53.82249, -1.57859] },
+  { type: "health", name: "Superdrug", note: "Otley Road, Headingley", at: [53.82226, -1.57840] },
+  { type: "health", name: "Headingley Pharmacy", note: "Shire Oak Street", at: [53.82096, -1.57671] },
+  { type: "health", name: "Leeds Student Medical Practice", note: "Blenheim Walk", at: [53.80737, -1.54910] },
+  { type: "campus", name: "Parkinson Building", note: "Woodhouse Lane, main entrance", at: [53.80780, -1.55271] },
+  { type: "campus", name: "Business School", note: "Maurice Keyworth Building, Moorland Road", at: [53.80805, -1.56152] },
+  { type: "campus", name: "Student union", note: "Lifton Place", at: [53.80653, -1.55617] },
+  { type: "campus", name: "Laidlaw Library", note: "Hillary Place", at: [53.80680, -1.55187] },
+  { type: "campus", name: "The Edge", note: "Gym and pool, Willow Terrace Road", at: [53.80421, -1.55321] },
+  { type: "station", name: "Leeds station", note: "Trains to London, York and Manchester Airport", at: [53.79441, -1.54862] },
+  { type: "station", name: "Headingley station", note: "Station Approach", at: [53.81804, -1.59448] },
+  { type: "station", name: "Burley Park station", note: "Ashville Road", at: [53.81206, -1.57785] },
+  { type: "station", name: "Leeds University bus stop", note: "Woodhouse Lane, by St Marks Street", at: [53.80989, -1.55528] },
+  { type: "other", name: "Headingley Post Office", note: "North Lane", at: [53.82094, -1.57838] },
+  { type: "other", name: "Charing Cross Post Office", note: "Woodhouse Street", at: [53.81274, -1.55115] },
+  { type: "other", name: "Dunelm", note: "Bedding and homeware, Spence Lane, Holbeck", at: [53.79031, -1.56591] },
+];
+/* view: which button is on (a hall or the whole area). from: the hall distances are measured from. */
+const MAP = { map: null, view: "lupton", from: "lupton", show: "all", layers: {} };
+
+function metres(a, b) {
+  const rad = Math.PI / 180, dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+function distanceText(m) { return m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; }
+function hallById(id) { return PLACES.find((p) => p.id === id); }
+function hallName(p) { return p.name.replace(/ Residences?$/, ""); }
+function directions(p) {
+  const q = new URLSearchParams({ api: "1", origin: hallById(MAP.from).at.join(","), destination: p.at.join(","), travelmode: "walking" });
+  return `https://www.google.com/maps/dir/?${q}`;
+}
+function popupHtml(p) {
+  const hall = hallById(MAP.from);
+  const away = p === hall ? "" : `<br>${distanceText(metres(hall.at, p.at))} from ${esc(hallName(hall))}<br><a class="btn go" href="${esc(directions(p))}" target="_blank" rel="noopener noreferrer">Walking directions</a>`;
+  return `<strong>${esc(p.name)}</strong><br>${esc(p.note)}${away}`;
+}
+function isShown(type) { return MAP.show === "all" || MAP.show === type; }
+
+function renderPlaces() {
+  const hall = hallById(MAP.from);
+  const views = [...PLACES.filter((p) => p.type === "hall").map((p) => [p.id, hallName(p)]), ["area", "Whole area"]];
+  $("mapFrom").innerHTML = views.map(([id, name]) => `<button type="button" data-view="${id}" aria-pressed="${id === MAP.view}">${esc(name)}</button>`).join("");
+  const types = Object.entries(PLACE_TYPES).filter(([t]) => t !== "hall");
+  $("mapChips").innerHTML = `<button type="button" data-type="all" aria-pressed="${MAP.show === "all"}">All</button>` + types.map(([t, c]) => `<button type="button" data-type="${t}" aria-pressed="${MAP.show === t}"><i style="background:${c.color}"></i>${c.name}</button>`).join("");
+  const rows = PLACES.map((p, i) => ({ p, i, m: metres(hall.at, p.at) })).filter(({ p }) => p !== hall && isShown(p.type)).sort((a, b) => a.m - b.m);
+  $("placeTitle").textContent = MAP.view === "area" ? "Around Leeds." : `Around ${hallName(hall)}.`;
+  $("placeHead").textContent = `Nearest to ${hallName(hall)}`;
+  $("placeList").innerHTML = rows.map(({ p, i, m }) => `<li>
+    <button type="button" data-place="${i}">${esc(p.name)}<span class="sub">${esc(p.note)}</span></button>
+    <span class="far">${distanceText(m)}<a href="${esc(directions(p))}" target="_blank" rel="noopener noreferrer" aria-label="Walking directions to ${esc(p.name)}">Directions</a></span>
+  </li>`).join("");
+  $("moreNearby").classList.toggle("has-more", rows.length > 5);
+  $("moreNearby").querySelector("button").textContent = $("placeList").classList.contains("open") ? "Show fewer" : `Show all ${rows.length} places`;
+}
+
+/* Close up on a hall, or wide enough for everything that is switched on. */
+function frameMap() {
+  if (!MAP.map) return;
+  const hall = hallById(MAP.from);
+  MAP.map.closePopup();
+  if (MAP.view !== "area" && MAP.show === "all") { MAP.map.setView(hall.at, 16); return; }
+  const wide = MAP.view === "area";
+  let picked = PLACES.filter((p) => (wide && p.type === "hall") || (MAP.show === "all" ? true : p.type === MAP.show));
+  /* Around one hall, a filter shows the closest few rather than all of Leeds. */
+  if (!wide) picked = picked.sort((a, b) => metres(hall.at, a.at) - metres(hall.at, b.at)).slice(0, 4);
+  MAP.map.fitBounds(L.latLngBounds([hall, ...picked].map((p) => p.at)), { padding: [34, 34], maxZoom: 16 });
+}
+
+function setupMap() {
+  renderPlaces();
+  $("mapFrom").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    MAP.view = b.dataset.view;
+    if (MAP.view !== "area") MAP.from = MAP.view;
+    renderPlaces();
+    frameMap();
+  });
+  $("mapChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    MAP.show = b.dataset.type;
+    if (MAP.map) Object.entries(MAP.layers).forEach(([t, layer]) => { if (t === "hall" || isShown(t)) layer.addTo(MAP.map); else layer.remove(); });
+    const left = $("mapChips").scrollLeft;
+    renderPlaces();
+    $("mapChips").scrollLeft = left;
+    frameMap();
+  });
+  $("moreNearby").addEventListener("click", () => { $("placeList").classList.toggle("open"); renderPlaces(); });
+  if (!window.L) {
+    $("map").style.height = "auto";
+    $("map").innerHTML = '<p class="chart-empty">The map couldn\'t be loaded. The list of places still works.</p>';
+    return;
+  }
+  /* The wheel scrolls the page, not the map; the + and - buttons and pinching zoom. */
+  const map = MAP.map = L.map("map", { scrollWheelZoom: false });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  Object.keys(PLACE_TYPES).forEach((t) => { MAP.layers[t] = L.layerGroup().addTo(map); });
+  frameMap();
+  const markers = PLACES.map((p) => {
+    const c = PLACE_TYPES[p.type], size = p.type === "hall" ? 42 : 30;
+    const icon = L.divIcon({ className: "", iconSize: [size, size], html: `<div class="pin ${p.type}" ${c.color ? ` style="background:${c.color}"` : ""}>${p.letter || c.letter}</div>` });
+    return L.marker(p.at, { icon, title: p.name, alt: p.name }).bindPopup(() => popupHtml(p)).addTo(MAP.layers[p.type]);
+  });
+  $("placeList").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const i = Number(b.dataset.place);
+    map.setView(PLACES[i].at, 17);
+    markers[i].openPopup();
+    $("map").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+}
+
+/* ---------- Motion ---------- */
+function setupReveal() {
+  const blocks = [...document.querySelectorAll(".reveal")], show = (b) => b.classList.add("in");
+  if (!("IntersectionObserver" in window)) { blocks.forEach(show); return; }
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { show(e.target); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  blocks.forEach((b) => seen.observe(b));
+  /* Never leave a section hidden if the browser doesn't report it, as some embeds don't. */
+  setTimeout(() => blocks.forEach(show), 4000);
+}
+
+setupReveal();
+setupMap();
+setupConverter();
+setupTrains();
+</script>
+</body>
+</html>
