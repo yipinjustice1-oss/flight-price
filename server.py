@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simple localhost server for the SIN -> LHR Flight Price Dashboard."""
+"""Simple localhost server for the Leeds map and tools page."""
 import http.server
 import socketserver
 import webbrowser
@@ -16,7 +16,7 @@ if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     with socketserver.TCPServer(("", PORT), Handler) as httpd:
         url = f"http://localhost:{PORT}"
-        print(f"Serving SIN -> LHR Flight Tracker Dashboard at {url}")
+        print(f"Serving the Leeds map and tools page at {url}")
         try:
             webbrowser.open(url)
         except Exception:
