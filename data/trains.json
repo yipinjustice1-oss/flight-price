@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "source": "Omio via SerpApi",
+ "lastRun": {
+  "status": "never"
+ },
+ "usage": {
+  "month": null,
+  "searches": 0
+ },
+ "searches": {}
+}

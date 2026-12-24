@@ -22,8 +22,8 @@ Settings (environment variables, all optional except SERPAPI_KEY):
   LHR_DEPARTURES         comma-separated dates for Heathrow, default 2027-01-16,2027-01-17
   MAN_DEPARTURES         comma-separated dates for Manchester, default 2027-01-18
   MAN_MAX_STOPS          0 = non-stop only, 1 = up to one stop (default 1; only SQ is non-stop)
-  MONTHLY_SEARCH_BUDGET  stop searching once this many searches were made this month,
-                         default 230 (SerpApi free plan is 250)
+  MONTHLY_SEARCH_BUDGET  stop searching once this many searches were made this month, train
+                         lookups included, default 230 (SerpApi free plan is 250)
 """
 
 import datetime as dt
@@ -96,6 +96,16 @@ MONTHLY_BUDGET = int(os.environ.get("MONTHLY_SEARCH_BUDGET", "230"))
 
 def now_sgt():
     return dt.datetime.now(SGT).replace(microsecond=0)
+
+
+def train_searches(month):
+    """Searches this month by fetch_trains.py, which shares the same free plan."""
+    path = ROOT / "data" / "trains.json"
+    if not path.exists():
+        return 0
+    with open(path, encoding="utf-8") as f:
+        usage = json.load(f).get("usage") or {}
+    return usage.get("searches", 0) if usage.get("month") == month else 0
 
 
 def empty_data():
@@ -266,13 +276,14 @@ def main():
         print("::error::SERPAPI_KEY is not set; no prices fetched.")
         return 1
 
+    budget = MONTHLY_BUDGET - train_searches(month)
     errors, fetched, notes = [], [], []
     for route in ROUTES:
         store = data["routes"].setdefault(route["id"], {"latest": {}})
         store.setdefault("latest", {})
         for date in route["departures"]:
             label = f"{route['id']} {date}"
-            if usage["searches"] >= MONTHLY_BUDGET:
+            if usage["searches"] >= budget:
                 errors.append(f"{label}: skipped, monthly search budget of {MONTHLY_BUDGET} reached")
                 continue
             prev = store["latest"].get(date) or {}
@@ -291,7 +302,7 @@ def main():
                     flights = [dict(f, fetchedAt=nonstop_at) for f in parse_flights(payload, 0, CONFIG["preferredAirline"])]
                     one_stop, mixed_meta = [], None
                     mixed_today = (prev.get("mixedFetchedAt") or "")[:10] == started.date().isoformat()
-                    if (started.hour < 12 or not mixed_today) and usage["searches"] < MONTHLY_BUDGET:
+                    if (started.hour < 12 or not mixed_today) and usage["searches"] < budget:
                         try:
                             mixed = search(route, date, api_key)
                             usage["searches"] += 1
