@@ -118,6 +118,17 @@
   .bests dt { color: var(--muted); font-size: 16px; }
   .bests dd { margin: 4px 0 0; font-size: clamp(40px, 5vw, 56px); font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
   .bests dd small { display: block; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4; color: var(--muted); margin-top: 4px; }
+  .link-groups { columns: 2; column-gap: 16px; }
+  .link-group { break-inside: avoid; background: var(--card); border-radius: 28px; padding: 26px 30px 12px; margin: 0 0 16px; }
+  .link-group h3 { margin: 0; }
+  .link-group ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .link-group li + li { border-top: 1px solid var(--line); }
+  .link-group a { display: grid; gap: 2px; padding: 14px 28px 14px 0; position: relative; }
+  .link-group a::after { content: "\203A"; position: absolute; right: 4px; top: 50%; transform: translateY(-54%); color: var(--muted); font-size: 24px; }
+  .link-group b { font-weight: 600; font-size: 17px; }
+  .link-group span { color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .link-group a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
   .table-wrap { background: var(--card); border-radius: 28px; padding: 8px 30px; }
   table { border-collapse: collapse; width: 100%; }
   th { text-align: left; font-size: 14px; font-weight: 400; color: var(--muted); padding: 14px 12px 14px 0; }
@@ -140,7 +151,8 @@
   @media (max-width: 820px) {
     .wrap { padding: 0 20px; }
     .bar .wrap { min-height: 48px; }
-    .jump a { padding: 12px 8px; }
+    .jump { gap: 0; }
+    .jump a { padding: 12px 7px; }
     section.block { padding-top: 80px; }
     .block-head { margin-bottom: 24px; }
 
@@ -170,6 +182,9 @@
     .bests dt { font-size: 15px; }
     .bests dd { font-size: 34px; }
 
+    .link-groups { columns: 1; }
+    .link-group { padding: 20px 20px 6px; border-radius: 24px; margin-bottom: 10px; }
+
     /* Each saved fare becomes a stacked entry instead of a wide table row. */
     .table-wrap { padding: 4px 20px; border-radius: 24px; }
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -196,6 +211,7 @@
       <a href="#places">Map</a>
       <a href="#converter">Money</a>
       <a href="#trains">Trains</a>
+      <a href="#links">Links</a>
     </nav>
   </div>
 </header>
@@ -274,6 +290,48 @@
       </div>
       <p class="more" id="trainMore" hidden><button type="button"></button></p>
       <p class="footnote" id="trainNote">Loading saved lookups…</p>
+    </section>
+
+    <section class="block reveal" id="links" aria-labelledby="h-links">
+      <div class="block-head">
+        <h2 id="h-links">Useful links.</h2>
+        <p class="lede">Official pages to apply, register and check.</p>
+      </div>
+      <div class="link-groups">
+        <div class="link-group">
+          <h3>Getting around</h3>
+          <ul>
+            <li><a href="https://www.railcard.co.uk/16-25-railcard/" target="_blank" rel="noopener noreferrer"><b>Apply for a 16-25 Railcard</b><span>A third off train fares. You need a passport and a photo</span></a></li>
+            <li><a href="https://www.nationalrail.co.uk/" target="_blank" rel="noopener noreferrer"><b>Train times</b><span>Plan a trip and see live departures</span></a></li>
+            <li><a href="https://www.nationalexpress.com/en/offers/coachcards/young-person" target="_blank" rel="noopener noreferrer"><b>Young Persons Coachcard</b><span>A third off National Express coaches</span></a></li>
+            <li><a href="https://www.firstbus.co.uk/west-yorkshire/tickets/student-young-person-travel" target="_blank" rel="noopener noreferrer"><b>Student bus tickets</b><span>First Bus fares for students in West Yorkshire</span></a></li>
+            <li><a href="https://www.wymetro.com/buses/your-next-bus/" target="_blank" rel="noopener noreferrer"><b>Live bus times</b><span>Look up any stop in West Yorkshire</span></a></li>
+          </ul>
+        </div>
+        <div class="link-group">
+          <h3>University</h3>
+          <ul>
+            <li><a href="https://students.leeds.ac.uk/before-you-arrive/doc/essential-tasks-before-arrive" target="_blank" rel="noopener noreferrer"><b>Before you arrive</b><span>The university's checklist for new students</span></a></li>
+            <li><a href="https://minerva.leeds.ac.uk/" target="_blank" rel="noopener noreferrer"><b>Minerva</b><span>Modules, course pages and registration</span></a></li>
+            <li><a href="https://www.leeds.ac.uk/term-dates" target="_blank" rel="noopener noreferrer"><b>Term dates</b><span>Teaching weeks, holidays and exams</span></a></li>
+          </ul>
+        </div>
+        <div class="link-group">
+          <h3>Health</h3>
+          <ul>
+            <li><a href="https://www.leedsstudentmedicalpractice.co.uk/practice-information/new-patients/" target="_blank" rel="noopener noreferrer"><b>Register with a doctor</b><span>Leeds Student Medical Practice, for students in halls</span></a></li>
+            <li><a href="https://111.nhs.uk/" target="_blank" rel="noopener noreferrer"><b>NHS 111</b><span>Medical help that can't wait. In an emergency, call 999</span></a></li>
+          </ul>
+        </div>
+        <div class="link-group">
+          <h3>Settling in</h3>
+          <ul>
+            <li><a href="https://students.leeds.ac.uk/before-you-arrive/doc/opening-uk-bank-account" target="_blank" rel="noopener noreferrer"><b>Open a UK bank account</b><span>What to bring, and how to get a bank letter</span></a></li>
+            <li><a href="https://students.leeds.ac.uk/before-you-arrive/doc/phones-sim-cards" target="_blank" rel="noopener noreferrer"><b>Get a UK SIM</b><span>Free SIM cards for new students</span></a></li>
+            <li><a href="https://www.tvlicensing.co.uk/student" target="_blank" rel="noopener noreferrer"><b>TV licence</b><span>Your own room needs one for live TV or BBC iPlayer</span></a></li>
+          </ul>
+        </div>
+      </div>
     </section>
   </main>
   <div class="end"></div>
