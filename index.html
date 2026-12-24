@@ -986,7 +986,10 @@ function renderTrains() {
     const past = (s.checks || []).slice(0, -1).map((c) => c.best[m]).filter((v) => typeof v === "number");
     const diff = past.length ? best - past[past.length - 1] : 0;
     const move = Math.abs(diff) >= 0.01 ? `${diff < 0 ? "down" : "up"} ${fxFormat(Math.abs(diff), "GBP")} since the last lookup` : FX.rates ? `about ${sgd(best)}` : "";
-    return `<div><dt>Cheapest ${MODE_NAMES[m].toLowerCase()}</dt><dd>${fxFormat(best, "GBP")}<small>${move}</small></dd></div>`;
+    /* On many routes Omio only returns trains around one time of day, so say which ones this covers. */
+    const times = m === "train" ? s.journeys.filter((j) => j.mode === m).map((j) => j.depTime).sort() : [];
+    const span = times.length ? `, leaving ${fmtTime(parseLocal(times[0]))} to ${fmtTime(parseLocal(times[times.length - 1]))}` : "";
+    return `<div><dt>Cheapest ${MODE_NAMES[m].toLowerCase()}${span}</dt><dd>${fxFormat(best, "GBP")}<small>${move}</small></dd></div>`;
   }).join("");
 
   const rows = s.journeys.filter((j) => TRAINS.mode === "all" || j.mode === TRAINS.mode).sort((a, b) => a.price - b.price || a.depTime.localeCompare(b.depTime));
@@ -1004,7 +1007,7 @@ function renderTrains() {
       <td class="num">${sgd(j.price)}</td>
     </tr>`;
   }).join("");
-  $("trainNote").textContent = `Checked ${fmtStamp(s.fetchedAt)} for ${peopleText(s.people)}, one way, total price. No railcard is applied. ${usedText}`;
+  $("trainNote").textContent = `Checked ${fmtStamp(s.fetchedAt)} for ${peopleText(s.people)}, one way, total price. No railcard is applied.${modes.includes("train") ? " Omio lists trains around one time of day: for later ones, look up the route again with an earliest departure." : ""} ${usedText}`;
 }
 
 function setupTrains() {
