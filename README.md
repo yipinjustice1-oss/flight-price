@@ -15,6 +15,8 @@ on the map and is built for phones first.
   prices" → Run workflow, then pick the places and the date (like `2027-02-13`). Each run uses
   one search and saves the result to `data/trains.json`. To add a place, add its Omio id to `PLACES`
   in `scripts/fetch_trains.py` and its name to both lists in `.github/workflows/check-trains.yml`.
+- **Useful links.** Official pages for the railcard, buses, the university, doctors and settling in. All
+  were opened and checked on 24 Dec 2026. To change one, edit the `links` section in `index.html`.
 
 Lookups stop at 60 a month, or when SerpApi says 10 or fewer searches are left, so the free plan's
 250 is never reached. The SerpApi key is an Actions secret named `SERPAPI_KEY`.
