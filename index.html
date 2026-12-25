@@ -107,9 +107,10 @@
   .spot:hover::before { transform: scale(1.12); }
   .spot[aria-expanded="true"]::before { background: var(--ink); color: var(--bg); transform: rotate(45deg); }
   .spot.off { opacity: 0; visibility: hidden; }
-  .turns { position: absolute; left: 50%; bottom: 16px; display: none; gap: 8px; transform: translateX(-50%); }
+  .spot[data-item="bed"]::before { background: var(--link); color: var(--bg); }
+  .turns { position: absolute; left: 16px; right: 16px; bottom: 16px; display: none; justify-content: space-between; pointer-events: none; }
   .stage.ready .turns { display: flex; }
-  .turns button { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; font-size: 20px; line-height: 1; background: var(--glass); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
+  .turns button { pointer-events: auto; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; font-size: 20px; line-height: 1; background: var(--glass); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
   .room-chips { margin-top: 16px; }
   .pop { position: absolute; z-index: 15; top: 16px; right: 16px; width: 390px; padding: 26px 28px 14px; border-radius: 26px; background: var(--raised); box-shadow: 0 2px 6px rgba(0, 0, 0, .08), 0 28px 70px -18px rgba(0, 0, 0, .4); }
   .pop[hidden] { display: none; }
@@ -120,12 +121,14 @@
   .pop h4 { font-size: 14px; font-weight: 400; color: var(--muted); margin: 18px 0 2px; }
   .pop ul { list-style: none; margin: 0; padding: 0; }
   .pop li + li { border-top: 1px solid var(--line); }
-  .pop .buy { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; font-weight: 550; font-size: 16px; }
-  .pop .buy::after { content: "\2197"; color: var(--muted); font-weight: 400; }
-  .pop .shop { padding: 12px 0; font-size: 15px; line-height: 1.4; }
+  .pop .buys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 0; }
+  .pop .buys li { border: 0; }
+  .pop .buys li:only-child { grid-column: 1 / -1; }
+  .pop .buys a { display: flex; align-items: center; min-height: 46px; padding: 8px 14px; border-radius: 14px; background: var(--card); font-size: 15px; font-weight: 550; line-height: 1.25; }
+  .pop .shop { padding: 10px 0 6px; font-size: 15px; line-height: 1.4; }
   .pop .shop b { font-size: 16px; font-weight: 600; }
   .pop .shop span { display: block; color: var(--muted); }
-  .pop .shop a { display: inline-block; padding: 8px 18px 6px 0; font-weight: 550; }
+  .pop .shop a { display: inline-block; padding: 7px 18px 7px 0; font-weight: 550; }
   .pop-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; font-size: 22px; line-height: 1; color: var(--muted); background: var(--card); cursor: pointer; }
 
   /* Converter and trains */
@@ -789,15 +792,15 @@ function setupMap() {
 const AMAZON = "https://www.amazon.co.uk/";
 const BEDDING = {
   lupton: {
-    size: "The bed is a single, so look for UK single, 90 × 190 cm.",
+    size: "The bed is a single, so look for UK single, 90 × 190 cm.",
     amazon: [["Fitted sheets", "90-x-190-fitted-sheet/s?k=90+x+190+fitted+sheet"], ["Duvet covers", "single-duvet-cover-set/s?k=single+duvet+cover+set"], ["Duvets and pillows", "single-bed-duvet-pillow/s?k=single+bed+duvet+and+pillow"], ["Mattress covers", "single-bed-mattress-covers/s?k=single+bed+mattress+covers"]],
-    argos: "https://www.argos.co.uk/browse/home-and-furniture/bedding/duvet-cover-sets/c:29474/bed-size:single/",
+    argos: ["Duvet covers", "https://www.argos.co.uk/browse/home-and-furniture/bedding/duvet-cover-sets/c:29474/bed-size:single/"],
     dunelm: [["White set, £15.40 on 25 Dec", "https://www.dunelm.com/product/non-iron-white-bedding-bundle-single-1000203563"], ["All single bedding", "https://www.dunelm.com/category/home-and-furniture/bedding/all-bedding?sizes=single"]],
   },
   stmarks: {
-    size: "The bed is a 4ft small double, 120 × 190 cm. Single sheets won't fit.",
+    size: "The bed is a 4ft small double, 120 × 190 cm. Single sheets won't fit.",
     amazon: [["Fitted sheets", "small-double-bed-fitted-sheet/s?k=small+double+bed+fitted+sheet"], ["Duvet covers", "small-double-duvet-covers/s?k=small+double+duvet+covers"], ["Duvets", "small-double-duvet-4ft/s?k=small+double+duvet+4ft"], ["Mattress covers", "small-double-mattress-protector/s?k=small+double+mattress+protector"]],
-    argos: "https://www.argos.co.uk/browse/home-and-furniture/bedding/bed-sheets/c:29476/bed-size:small-double/",
+    argos: ["Fitted sheets", "https://www.argos.co.uk/browse/home-and-furniture/bedding/bed-sheets/c:29476/bed-size:small-double/"],
     dunelm: [["Small double bedding", "https://www.dunelm.com/category/home-and-furniture/bedding/all-bedding?sizes=small-double"]],
   },
 };
@@ -812,16 +815,16 @@ const ROOM = { hall: "lupton", item: null, view: null, opener: null };
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js";
 const THREE_HASH = "sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O";
 
-const outLink = (cls, text, url) => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
-function amazonHtml(rows) { return `<h4>Amazon</h4><ul>${rows.map(([t, u]) => `<li>${outLink("buy", t, AMAZON + u)}</li>`).join("")}</ul>`; }
+const outLink = (text, url) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+function amazonHtml(rows) { return `<h4>Amazon</h4><ul class="buys">${rows.map(([t, u]) => `<li>${outLink(t, AMAZON + u)}</li>`).join("")}</ul>`; }
 function beddingHtml() {
   const b = BEDDING[ROOM.hall], hall = hallById(ROOM.hall);
-  const away = (name) => `${distanceText(metres(hall.at, PLACES.find((p) => p.name === name).at))} from ${hallName(hall)}`;
-  const shop = (name, where, links) => `<li class="shop"><b>${name}</b><span>${esc(where)}</span>${links.map(([t, u]) => outLink("", t, u)).join("")}</li>`;
+  const away = (name) => `${distanceText(metres(hall.at, PLACES.find((p) => p.name === name).at)).replace(" ", "\u00a0")} from ${hallName(hall)}`;
+  const shop = (name, where, links) => `<li class="shop"><b>${name}</b><span>${esc(where)}</span>${links.map(([t, u]) => outLink(t, u)).join("")}</li>`;
   return `<p>Bedding isn't included. ${b.size}</p>${amazonHtml(b.amazon)}<h4>Shops in Leeds</h4><ul>
-    ${shop("Argos", `Order online, then collect in Sainsbury's Headingley, LS6 2UE. ${away("Sainsbury's")}`, [["Shop", b.argos], ["Store hours", "https://stores.sainsburys.co.uk/2222/leeds-headingley"]])}
-    ${shop("Dunelm", `Whitehall Road, Holbeck, LS12 1EF. ${away("Dunelm")}`, [...b.dunelm, ["Store hours", "https://www.dunelm.com/stores/leeds"]])}
-    ${ROOM.hall === "lupton" ? shop("Primark", "Albion Street, city centre, LS1 5AT", [["Shop", "https://www.primark.com/en-gb/c/home/bedroom/duvet-covers-and-sets"], ["Store hours", "https://www.primark.com/en-gb/stores/leeds/albion-street"]]) : ""}
+    ${shop("Argos", `Order online, collect in Sainsbury's Headingley, LS6\u00a02UE, ${away("Sainsbury's")}`, [b.argos, ["Store hours", "https://stores.sainsburys.co.uk/2222/leeds-headingley"]])}
+    ${shop("Dunelm", `Whitehall Road, Holbeck, LS12\u00a01EF, ${away("Dunelm")}`, [...b.dunelm, ["Store hours", "https://www.dunelm.com/stores/leeds"]])}
+    ${ROOM.hall === "lupton" ? shop("Primark", "Albion Street, city centre, LS1\u00a05AT", [["Duvet covers", "https://www.primark.com/en-gb/c/home/bedroom/duvet-covers-and-sets"], ["Store hours", "https://www.primark.com/en-gb/stores/leeds/albion-street"]]) : ""}
   </ul>`;
 }
 
@@ -834,7 +837,9 @@ function openItem(item, opener) {
   void pop.offsetWidth; /* start the entrance again when one pop-up replaces another */
   pop.hidden = false;
   pop.focus({ preventScroll: true });
-  if (pop.scrollIntoView) pop.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  /* On a phone, bring the room to the top so the thing you tapped stays in view above the pop-up. */
+  const narrow = window.innerWidth <= 820;
+  (narrow ? $("roomStage") : pop).scrollIntoView({ block: narrow ? "start" : "nearest", behavior: "smooth" });
   if (ROOM.view) ROOM.view.focus(item);
   markItem();
 }
