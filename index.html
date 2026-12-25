@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Leeds map and tools</title>
-<meta name="description" content="A map around Lupton and St Marks in Leeds, with a currency converter and train prices." />
+<meta name="description" content="A map around Lupton and St Marks in Leeds, with 3D rooms, a currency converter and train prices." />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <style>
@@ -91,6 +91,46 @@
   .place-list .far a { display: block; font-size: 14px; padding: 2px 0 4px; }
   #moreNearby { display: none; }
 
+  /* 3D room */
+  .room-bar { display: flex; justify-content: center; margin: 0 0 24px; }
+  .room-wrap { position: relative; }
+  .stage { position: relative; height: clamp(420px, 66vh, 620px); border-radius: 28px; background: var(--card); overflow: hidden; }
+  /* Sideways swipes turn the room; up and down still scroll the page. */
+  .stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: grab; }
+  /* A still picture, framed like the model, holds the place until the model has loaded or if it can't. */
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .stage.ready img { display: none; }
+  .stage-note { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 14px 24px; color: var(--muted); font-size: 14px; text-align: center; pointer-events: none; }
+  .stage.ready .stage-note { display: none; }
+  .spot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; background: none; border: 0; cursor: pointer; transition: opacity .25s; }
+  .spot::before { content: "+"; display: block; width: 30px; height: 30px; margin: 7px; border-radius: 50%; font: 500 20px/29px var(--font); color: var(--ink); background: var(--glass); box-shadow: 0 1px 6px rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: transform .3s, background .3s, color .3s; }
+  .spot:hover::before { transform: scale(1.12); }
+  .spot[aria-expanded="true"]::before { background: var(--ink); color: var(--bg); transform: rotate(45deg); }
+  .spot.off { opacity: 0; visibility: hidden; }
+  .spot[data-item="bed"]::before { background: var(--link); color: var(--bg); }
+  .turns { position: absolute; left: 16px; right: 16px; bottom: 16px; display: none; justify-content: space-between; pointer-events: none; }
+  .stage.ready .turns { display: flex; }
+  .turns button { pointer-events: auto; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; font-size: 20px; line-height: 1; background: var(--glass); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
+  .room-chips { margin-top: 16px; }
+  .pop { position: absolute; z-index: 15; top: 16px; right: 16px; width: 390px; padding: 26px 28px 14px; border-radius: 26px; background: var(--raised); box-shadow: 0 2px 6px rgba(0, 0, 0, .08), 0 28px 70px -18px rgba(0, 0, 0, .4); }
+  .pop[hidden] { display: none; }
+  .js .pop { animation: pop .38s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+  .pop h3 { font-size: 28px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; margin: 0 44px 0 0; }
+  .pop > p { font-size: 16px; line-height: 1.45; margin: 8px 0 12px; }
+  .pop h4 { font-size: 14px; font-weight: 400; color: var(--muted); margin: 18px 0 2px; }
+  .pop ul { list-style: none; margin: 0; padding: 0; }
+  .pop li + li { border-top: 1px solid var(--line); }
+  .pop .buys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 0; }
+  .pop .buys li { border: 0; }
+  .pop .buys li:only-child { grid-column: 1 / -1; }
+  .pop .buys a { display: flex; align-items: center; min-height: 46px; padding: 8px 14px; border-radius: 14px; background: var(--card); font-size: 15px; font-weight: 550; line-height: 1.25; }
+  .pop .shop { padding: 10px 0 6px; font-size: 15px; line-height: 1.4; }
+  .pop .shop b { font-size: 16px; font-weight: 600; }
+  .pop .shop span { display: block; color: var(--muted); }
+  .pop .shop a { display: inline-block; padding: 7px 18px 7px 0; font-weight: 550; }
+  .pop-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; font-size: 22px; line-height: 1; color: var(--muted); background: var(--card); cursor: pointer; }
+
   /* Converter and trains */
   section.block { padding: 112px 0 0; }
   .block-head { text-align: center; margin: 0 0 36px; }
@@ -144,10 +184,14 @@
   .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
   .js .reveal.in { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
+    * { transition: none !important; animation: none !important; }
     .js .reveal { opacity: 1; transform: none; }
   }
 
+  @media (max-width: 480px) {
+    .bar strong { display: none; }
+    .jump { flex: 1; justify-content: space-between; margin: 0 -7px; }
+  }
   @media (max-width: 820px) {
     .wrap { padding: 0 20px; }
     .bar .wrap { min-height: 48px; }
@@ -171,6 +215,13 @@
     .nearby { margin-top: 10px; padding: 20px 20px 4px; overflow: visible; }
     .place-list:not(.open) li:nth-child(n+6) { display: none; }
     #moreNearby.has-more { display: block; border-top: 1px solid var(--line); }
+
+    .room-wrap { margin: 0 -10px; }
+    .room-bar { margin-bottom: 14px; }
+    .stage { height: clamp(330px, 54vh, 460px); height: clamp(330px, 54svh, 460px); border-radius: 24px; }
+    .room-wrap .chips { margin: 10px 0 0; padding: 2px 10px; }
+    /* The pop-up sits below the thing you tapped and scrolls with the page, so it works in any embed. */
+    .pop { top: 46%; left: 8px; right: 8px; width: auto; padding: 22px 22px 10px; }
 
     .fx-row { grid-template-columns: 1fr; gap: 10px; }
     .fx-side { padding: 22px 24px; border-radius: 24px; }
@@ -209,6 +260,7 @@
     <strong>Leeds map</strong>
     <nav class="jump" aria-label="Sections">
       <a href="#places">Map</a>
+      <a href="#room">Room</a>
       <a href="#converter">Money</a>
       <a href="#trains">Trains</a>
       <a href="#links">Links</a>
@@ -236,6 +288,29 @@
         </div>
       </div>
       <p class="footnote">Distances are in a straight line, so the walk is longer. Check opening hours before you go.</p>
+    </section>
+
+    <section class="block reveal" id="room" aria-labelledby="h-room">
+      <div class="block-head">
+        <h2 id="h-room">The room, in 3D.</h2>
+        <p class="lede">Turn it around, then tap the bed for where to buy bedding.</p>
+      </div>
+      <div class="room-bar"><div class="seg" role="group" aria-label="Show the room at" id="roomHall"></div></div>
+      <div class="room-wrap" id="roomWrap">
+        <div class="stage" id="roomStage">
+          <canvas id="roomCanvas" role="img" aria-label="3D model of a student bedroom with a bed, wardrobe, desk, shelves and noticeboard"></canvas>
+          <picture id="roomStill"></picture>
+          <p class="stage-note" id="roomNote">Loading the 3D view…</p>
+          <div id="roomSpots"></div>
+          <div class="turns">
+            <button type="button" data-turn="-1" aria-label="Turn the room left"><span aria-hidden="true">&#8630;</span></button>
+            <button type="button" data-turn="1" aria-label="Turn the room right"><span aria-hidden="true">&#8631;</span></button>
+          </div>
+        </div>
+        <div class="chips room-chips" id="roomChips" role="group" aria-label="Things in the room"></div>
+        <div class="pop" id="roomPop" role="dialog" aria-labelledby="popTitle" tabindex="-1" hidden></div>
+      </div>
+      <p class="footnote" id="roomFoot"></p>
     </section>
 
     <section class="block reveal" id="converter" aria-labelledby="h-converter">
@@ -712,6 +787,154 @@ function setupMap() {
   });
 }
 
+/* ---------- 3D room ----------
+   What each pop-up says is here; the model itself is in room.js. Shop pages were checked on 25 Dec 2026. */
+const AMAZON = "https://www.amazon.co.uk/";
+const BEDDING = {
+  lupton: {
+    size: "The bed is a single, so look for UK single, 90 × 190 cm.",
+    amazon: [["Fitted sheets", "90-x-190-fitted-sheet/s?k=90+x+190+fitted+sheet"], ["Duvet covers", "single-duvet-cover-set/s?k=single+duvet+cover+set"], ["Duvets and pillows", "single-bed-duvet-pillow/s?k=single+bed+duvet+and+pillow"], ["Mattress covers", "single-bed-mattress-covers/s?k=single+bed+mattress+covers"]],
+    argos: ["Duvet covers", "https://www.argos.co.uk/browse/home-and-furniture/bedding/duvet-cover-sets/c:29474/bed-size:single/"],
+    dunelm: [["White set, £15.40 on 25 Dec", "https://www.dunelm.com/product/non-iron-white-bedding-bundle-single-1000203563"], ["All single bedding", "https://www.dunelm.com/category/home-and-furniture/bedding/all-bedding?sizes=single"]],
+  },
+  stmarks: {
+    size: "The bed is a 4ft small double, 120 × 190 cm. Single sheets won't fit.",
+    amazon: [["Fitted sheets", "small-double-bed-fitted-sheet/s?k=small+double+bed+fitted+sheet"], ["Duvet covers", "small-double-duvet-covers/s?k=small+double+duvet+covers"], ["Duvets", "small-double-duvet-4ft/s?k=small+double+duvet+4ft"], ["Mattress covers", "small-double-mattress-protector/s?k=small+double+mattress+protector"]],
+    argos: ["Fitted sheets", "https://www.argos.co.uk/browse/home-and-furniture/bedding/bed-sheets/c:29476/bed-size:small-double/"],
+    dunelm: [["Small double bedding", "https://www.dunelm.com/category/home-and-furniture/bedding/all-bedding?sizes=small-double"]],
+  },
+};
+const ROOM_ITEMS = {
+  bed: { name: "Bed" },
+  wardrobe: { name: "Wardrobe", text: "Comes with the room. Hangers aren't on the university's list, so bring or buy some.", amazon: [["Clothes hangers", "clothes-hangers/s?k=clothes+hangers"]] },
+  desk: { name: "Desk", text: "A study table, a chair and a waste bin come with the room." },
+  shelves: { name: "Shelves", text: "Shelving and storage come with the room." },
+  board: { name: "Noticeboard", text: "Comes with the room. Pins aren't on the university's list.", amazon: [["Pins for a noticeboard", "drawing-pins-notice-board/s?k=drawing+pins+for+notice+board"]] },
+};
+const ROOM = { hall: "lupton", item: null, view: null, opener: null };
+const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js";
+const THREE_HASH = "sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O";
+
+const outLink = (text, url) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+function amazonHtml(rows) { return `<h4>Amazon</h4><ul class="buys">${rows.map(([t, u]) => `<li>${outLink(t, AMAZON + u)}</li>`).join("")}</ul>`; }
+function beddingHtml() {
+  const b = BEDDING[ROOM.hall], hall = hallById(ROOM.hall);
+  const away = (name) => `${distanceText(metres(hall.at, PLACES.find((p) => p.name === name).at)).replace(" ", "\u00a0")} from ${hallName(hall)}`;
+  const shop = (name, where, links) => `<li class="shop"><b>${name}</b><span>${esc(where)}</span>${links.map(([t, u]) => outLink(t, u)).join("")}</li>`;
+  return `<p>Bedding isn't included. ${b.size}</p>${amazonHtml(b.amazon)}<h4>Shops in Leeds</h4><ul>
+    ${shop("Argos", `Order online, collect in Sainsbury's Headingley, LS6\u00a02UE, ${away("Sainsbury's")}`, [b.argos, ["Store hours", "https://stores.sainsburys.co.uk/2222/leeds-headingley"]])}
+    ${shop("Dunelm", `Whitehall Road, Holbeck, LS12\u00a01EF, ${away("Dunelm")}`, [...b.dunelm, ["Store hours", "https://www.dunelm.com/stores/leeds"]])}
+    ${ROOM.hall === "lupton" ? shop("Primark", "Albion Street, city centre, LS1\u00a05AT", [["Duvet covers", "https://www.primark.com/en-gb/c/home/bedroom/duvet-covers-and-sets"], ["Store hours", "https://www.primark.com/en-gb/stores/leeds/albion-street"]]) : ""}
+  </ul>`;
+}
+
+function openItem(item, opener) {
+  const it = ROOM_ITEMS[item], pop = $("roomPop");
+  ROOM.item = item;
+  ROOM.opener = opener || null;
+  pop.innerHTML = `<button type="button" class="pop-close" aria-label="Close">&times;</button><h3 id="popTitle">${item === "bed" ? "Bedding" : it.name}</h3>` + (item === "bed" ? beddingHtml() : `<p>${esc(it.text)}</p>${it.amazon ? amazonHtml(it.amazon) : ""}`);
+  pop.hidden = true;
+  void pop.offsetWidth; /* start the entrance again when one pop-up replaces another */
+  pop.hidden = false;
+  pop.focus({ preventScroll: true });
+  /* On a phone, bring the room to the top so the thing you tapped stays in view above the pop-up. */
+  const narrow = window.innerWidth <= 820;
+  (narrow ? $("roomStage") : pop).scrollIntoView({ block: narrow ? "start" : "nearest", behavior: "smooth" });
+  if (ROOM.view) ROOM.view.focus(item);
+  markItem();
+}
+function closeItem(back) {
+  if (!ROOM.item) return;
+  ROOM.item = null;
+  $("roomPop").hidden = true;
+  if (back && ROOM.opener) ROOM.opener.focus({ preventScroll: true });
+  if (ROOM.view) ROOM.view.focus(null);
+  markItem();
+}
+function markItem() {
+  document.querySelectorAll("#roomChips button, #roomSpots button").forEach((b) => b.setAttribute("aria-expanded", b.dataset.item === ROOM.item));
+}
+function renderRoom() {
+  $("roomHall").innerHTML = PLACES.filter((p) => p.type === "hall").map((p) => `<button type="button" data-hall="${p.id}" aria-pressed="${p.id === ROOM.hall}">${esc(hallName(p))}</button>`).join("");
+  const still = (look) => `img/room-${ROOM.hall}-${look}.jpg`;
+  $("roomStill").innerHTML = `<source media="(prefers-color-scheme: dark)" srcset="${still("dark")}"><img src="${still("light")}" alt="" loading="lazy" width="1048" height="1000">`;
+  $("roomFoot").textContent = `An illustration drawn from photos of ${ROOM.hall === "lupton" ? "Lupton rooms" : "one St Marks room, which has its own shower room (not shown)"}. Sizes and colours are estimates and yours may differ. Bedding, lamps, books and plants are only for show.`;
+}
+
+function addScript(src, integrity) {
+  return new Promise((done, fail) => {
+    const s = document.createElement("script");
+    Object.assign(s, { src, onload: done, onerror: fail });
+    if (integrity) Object.assign(s, { integrity, crossOrigin: "anonymous" });
+    document.head.append(s);
+  });
+}
+async function loadRoom() {
+  if (ROOM.loading) return;
+  ROOM.loading = true;
+  try {
+    await Promise.all([addScript(THREE_URL, THREE_HASH), addScript("room.js")]);
+    const spots = {}, calm = window.matchMedia("(prefers-reduced-motion: reduce)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
+    ROOM.view = createRoom(THREE, $("roomCanvas"), {
+      calm: () => calm.matches,
+      onPick: (item) => (item && item !== ROOM.item ? openItem(item) : closeItem()),
+      onView: (list) => list.forEach(({ item, x, y, shown }) => {
+        spots[item].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        spots[item].classList.toggle("off", !shown);
+      }),
+    });
+    Object.entries(ROOM_ITEMS).forEach(([item, it]) => {
+      const b = spots[item] = document.createElement("button");
+      Object.assign(b, { type: "button", className: "spot", title: it.name });
+      b.dataset.item = item;
+      b.setAttribute("aria-label", it.name);
+      b.setAttribute("aria-expanded", "false");
+      $("roomSpots").append(b);
+    });
+    ROOM.view.show(ROOM.hall);
+    ROOM.view.setDark(dark.matches);
+    dark.addEventListener("change", () => ROOM.view.setDark(dark.matches));
+    $("roomStage").classList.add("ready");
+    if (ROOM.item) { ROOM.view.focus(ROOM.item); markItem(); }
+  } catch (e) {
+    ROOM.view = null;
+    $("roomSpots").innerHTML = "";
+    $("roomNote").textContent = "This browser can't turn the room, so here's a picture. The buttons below still work.";
+  }
+}
+
+function setupRoom() {
+  renderRoom();
+  $("roomChips").innerHTML = Object.entries(ROOM_ITEMS).map(([item, it]) => `<button type="button" data-item="${item}" aria-expanded="false" aria-haspopup="dialog">${it.name}</button>`).join("");
+  $("roomHall").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    ROOM.hall = b.dataset.hall;
+    closeItem();
+    renderRoom();
+    if (ROOM.view) ROOM.view.show(ROOM.hall);
+  });
+  $("roomWrap").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.classList.contains("pop-close")) closeItem(true);
+    else if (b.dataset.turn) ROOM.view.turn(b.dataset.turn * 0.785);
+    else if (b.dataset.item) { if (b.dataset.item === ROOM.item) closeItem(); else openItem(b.dataset.item, b); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeItem(true); });
+  document.addEventListener("click", (e) => { if (ROOM.item && !e.target.closest("#roomWrap") && document.contains(e.target)) closeItem(); });
+
+  /* The model is about 170 KB, so it waits until the page has loaded and the section is close. */
+  const start = () => {
+    if (!("IntersectionObserver" in window)) { loadRoom(); return; }
+    let told = false;
+    const near = new IntersectionObserver((entries) => { told = true; if (entries.some((e) => e.isIntersecting)) { near.disconnect(); loadRoom(); } }, { rootMargin: "400px 0px" });
+    near.observe($("roomStage"));
+    setTimeout(() => { if (!told) loadRoom(); }, 4000);
+  };
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start);
+}
+
 /* ---------- Motion ---------- */
 function setupReveal() {
   const blocks = [...document.querySelectorAll(".reveal")], show = (b) => b.classList.add("in");
@@ -724,6 +947,7 @@ function setupReveal() {
 
 setupReveal();
 setupMap();
+setupRoom();
 setupConverter();
 setupTrains();
 </script>
