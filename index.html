@@ -905,7 +905,7 @@ function renderRoom() {
   $("roomHall").innerHTML = PLACES.filter((p) => p.type === "hall").map((p) => `<button type="button" data-hall="${p.id}" aria-pressed="${p.id === ROOM.hall}">${esc(hallName(p))}</button>`).join("");
   const still = (look) => `img/room-${ROOM.hall}-${look}.jpg`;
   $("roomStill").innerHTML = `<source media="(prefers-color-scheme: dark)" srcset="${still("dark")}"><img src="${still("light")}" alt="" loading="lazy" width="1048" height="1000">`;
-  $("roomFoot").textContent = `An illustration drawn from photos of ${ROOM.hall === "lupton" ? "Lupton rooms" : "one St Marks room"}. Sizes, colours and where the doors are are estimates, and yours may differ. Bedding, lamps, books and plants are only for show.`;
+  $("roomFoot").textContent = `An illustration drawn from photos of ${ROOM.hall === "lupton" ? "Lupton rooms" : "one St Marks room"}. Sizes, colours and door positions are estimates, and yours may differ. Bedding, lamps, books and plants are only for show.`;
 }
 
 function addScript(src, integrity) {
