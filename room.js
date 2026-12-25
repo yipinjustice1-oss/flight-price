@@ -364,7 +364,9 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     current.walls.forEach((wall) => {
       const facing = (dir.x * wall.userData.inward.x + dir.z * wall.userData.inward.z) / flat;
       const k = Math.max(0, Math.min(1, (facing + 0.02) / 0.2)), o = k * k * (3 - 2 * k);
-      wall.visible = o > 0.02;
+      /* A hidden wall takes its shadows with it: no curtain shadow on the desk when the curtains aren't showing. */
+      const seen = o > 0.02;
+      if (wall.visible !== seen) { wall.visible = seen; renderer.shadowMap.needsUpdate = true; }
       wall.userData.mats.forEach((m) => {
         const see = o < 0.99;
         if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; }
