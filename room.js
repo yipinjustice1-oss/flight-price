@@ -3,7 +3,9 @@
    Units are metres. x runs from the bed wall to the desk wall, z from the window to the door. */
 window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   const WOOD = "#CFA470", WOOD_DARK = "#BB8D58", WHITE = "#F4F2EC", WALL = "#F3EEE2", METAL = "#9AA0A6", INK = "#26272B";
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = (() => { const g = canvas.getContext("2d"), cache = {}, dk = location.pathname.includes("dark"); return { shadowMap: {}, setPixelRatio() {}, setSize(w, h) { canvas.width = w; canvas.height = h; },
+    render(sc, cam) { const v = cam.getWorldDirection(new THREE.Vector3()); let k = Math.round((Math.atan2(-v.x, -v.z) - 0.62) / (Math.PI / 8)); k = ((k % 16) + 16) % 16; const n = (dk && [0, 1, 15, 8].includes(k) ? "d" : "l") + k; const i = cache[n] || (cache[n] = Object.assign(new Image(), { src: "frames/" + n + ".jpg", onload: () => draw() }));
+      if (i.complete && i.width) { const s = Math.min(canvas.width / 1048, canvas.height / 1000); g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(i, (canvas.width - 1048 * s) / 2, (canvas.height - 1000 * s) / 2, 1048 * s, 1000 * s); } } }; })();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
