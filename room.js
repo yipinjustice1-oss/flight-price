@@ -257,7 +257,7 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   }
 
   /* ---------- Light ---------- */
-  const sky = new THREE.HemisphereLight("#FFFFFF", "#CBB79B", 1.9);
+  const sky = new THREE.HemisphereLight("#FFFFFF", "#DCD2C2", 2.15);
   const sun = new THREE.DirectionalLight("#FFF4E2", 2.1);
   sun.position.set(2.6, 5.4, 3.1);
   sun.castShadow = true;
@@ -281,11 +281,11 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   })();
 
   function setDark(dark) {
-    sky.intensity = dark ? 0.85 : 1.9;
+    sky.intensity = dark ? 0.85 : 2.15;
     sky.color.set(dark ? "#B9C4E0" : "#FFFFFF");
     sun.intensity = dark ? 0.75 : 2.1;
     sun.color.set(dark ? "#BFD0FF" : "#FFF4E2");
-    lampLight.intensity = dark ? 5 : 0.5;
+    lampLight.intensity = dark ? 3.6 : 0.4;
     glowMat.emissiveIntensity = dark ? 2.4 : 0.9;
     paneMat.color.set(dark ? "#1D2A44" : "#CFE3EC");
     paneMat.emissive.set(dark ? "#1D2A44" : "#CFE3EC");
@@ -293,7 +293,7 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   }
 
   /* ---------- Camera ---------- */
-  const HOME = { az: 0.62, el: 0.52, zoom: 1, x: 0, y: 0.82, z: 0 };
+  const HOME = { az: 0.62, el: 0.5, zoom: 1, x: 0, y: 0.86, z: 0 };
   const now = { ...HOME }, goal = { ...HOME };
   const rooms = {}, build = { lupton, stmarks };
   let current = null, frame = 0, width = 0, height = 0;
@@ -337,7 +337,7 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   function paint() {
     size();
     if (!current || !width) return;
-    const half = Math.tan((camera.fov * Math.PI) / 360), dist = Math.max(2.05 / half, 2.28 / (half * camera.aspect)) * now.zoom;
+    const half = Math.tan((camera.fov * Math.PI) / 360), dist = Math.max(2.5 / half, 2.62 / (half * camera.aspect)) * now.zoom;
     dir.set(Math.sin(now.az) * Math.cos(now.el), Math.sin(now.el), Math.cos(now.az) * Math.cos(now.el));
     camera.position.set(now.x, now.y, now.z).addScaledVector(dir, dist);
     camera.lookAt(now.x, now.y, now.z);
@@ -376,7 +376,7 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   /* Moves in on one thing, or back out when item is null. */
   function focus(item) {
     const at = item && current.spots[item];
-    Object.assign(goal, at ? { x: at[0] * 0.45, y: 0.82 + (at[1] - 0.82) * 0.3, z: at[2] * 0.45, zoom: 0.8 } : { x: HOME.x, y: HOME.y, z: HOME.z, zoom: 1 });
+    Object.assign(goal, at ? { x: at[0] * 0.45, y: HOME.y + (at[1] - HOME.y) * 0.3, z: at[2] * 0.45, zoom: 0.8 } : { x: HOME.x, y: HOME.y, z: HOME.z, zoom: 1 });
     draw();
   }
   function turn(by) { goal.az += by; draw(); }

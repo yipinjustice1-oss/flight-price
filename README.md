@@ -6,6 +6,10 @@ on the map and is built for phones first.
 - **Map.** Lupton, St Marks and the shops, pharmacies, stations and campus buildings around them, with
   distances and walking directions. Leaflet with OpenStreetMap tiles (free, no key). To add or remove
   a pin, edit the `PLACES` list in `index.html`.
+- **3D rooms.** A Lupton and a St Marks bedroom you can turn. Tapping something opens a pop-up; the bed's
+  says where to buy bedding, on Amazon and in Leeds shops. The words and links are in `ROOM_ITEMS` and
+  `BEDDING` in `index.html`; the model is in `room.js`. It uses three.js, which loads only when the
+  section is close to the screen. With no 3D support the pop-ups still open from the buttons below it.
 - **Currency converter.** Pounds, euros and Singapore dollars in any direction, pounds to SGD by
   default. The rate is new every day at about 8 am Singapore time and is loaded by the page itself,
   with no key, no schedule and no SerpApi search. If it can't be loaded, the last saved rate is used
@@ -35,12 +39,24 @@ This is kept here and off the page on purpose. The page itself shows only when e
   passengers and SerpApi search id, and `usage` counts the searches made this month.
 - **Places and positions:** OpenStreetMap, looked up on 24 Dec 2026. The small credit in the corner of
   the map has to stay: OpenStreetMap's licence asks for it.
+- **3D rooms:** what comes with a room is from the university's
+  [furniture page](https://accommodation.leeds.ac.uk/info/6/living_in_a_residence/25/furniture_and_facilities).
+  Neither residence publishes room sizes or a floor plan, so every measurement is an estimate. The Lupton
+  layout follows three photos in a [room advert](https://www.spareroom.co.uk/flatshare/west_yorkshire/headingley/17491193),
+  and St Marks one photo in [another](https://www.spareroom.co.uk/flatshare/west_yorkshire/leeds/16649838);
+  the photos themselves aren't used. Guessed: all sizes, the door and what's on the door wall, the exact
+  colours. For show only: bedding, lamps, books, plants, papers. St Marks' own shower room isn't drawn.
+- **Bedding shops:** each shop's own store page, read on 25 Dec 2026. Hours showed Christmas times then,
+  so the page links to them instead of listing them. The Dunelm price is the only one on the page and
+  carries its date. Amazon's site couldn't be opened to check, so its links are search pages with no
+  prices. None of the links are affiliate links.
 - **Old flight fares:** Google Flights, through SerpApi. The page's former "Where these numbers come
   from" section is in `_archive/flights/index.html`.
 
 ## Files
 
 - `index.html`: the page
+- `room.js`: the 3D rooms
 - `scripts/fetch_trains.py`: the train, coach and flight lookup (standard library only)
 - `.github/workflows/check-trains.yml`: runs that lookup by hand
 - `data/trains.json`: saved lookups
