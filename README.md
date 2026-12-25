@@ -6,11 +6,11 @@ on the map and is built for phones first.
 - **Map.** Lupton, St Marks and the shops, pharmacies, stations and campus buildings around them, with
   distances and walking directions. Leaflet with OpenStreetMap tiles (free, no key). To add or remove
   a pin, edit the `PLACES` list in `index.html`.
-- **3D rooms.** A Lupton and a St Marks bedroom you can turn. Tapping something opens a pop-up; the bed's
-  says where to buy bedding, on Amazon and in Leeds shops. The words and links are in `ROOM_ITEMS` and
-  `BEDDING` in `index.html`; the model is in `room.js`. It uses three.js, which loads only when the
-  section is close to the screen. Until then, or with no 3D support, the pictures in `img/` show instead and
-  the pop-ups still open from the buttons below.
+- **3D rooms.** A Lupton and a St Marks bedroom you can turn. Tapping something opens a pop-up that
+  says whether it comes with the room and where to buy what doesn't, on Amazon and in Leeds shops. The
+  words and links are in `ROOM_ITEMS` and `SHOPS` in `index.html`; the model is in `room.js`. It uses
+  three.js, which loads only when the section is close to the screen. Until then, or with no 3D support,
+  the pictures in `img/` show instead and the pop-ups still open from the buttons below.
 - **Currency converter.** Pounds, euros and Singapore dollars in any direction, pounds to SGD by
   default. The rate is new every day at about 8 am Singapore time and is loaded by the page itself,
   with no key, no schedule and no SerpApi search. If it can't be loaded, the last saved rate is used
@@ -45,12 +45,16 @@ This is kept here and off the page on purpose. The page itself shows only when e
   Neither residence publishes room sizes or a floor plan, so every measurement is an estimate. The Lupton
   layout follows three photos in a [room advert](https://www.spareroom.co.uk/flatshare/west_yorkshire/headingley/17491193),
   and St Marks one photo in [another](https://www.spareroom.co.uk/flatshare/west_yorkshire/leeds/16649838);
-  the photos themselves aren't used. Guessed: all sizes, the door and what's on the door wall, the exact
-  colours. For show only: bedding, lamps, books, plants, papers. St Marks' own shower room isn't drawn.
-- **Bedding shops:** each shop's own store page, read on 25 Dec 2026. Hours showed Christmas times then,
-  so the page links to them instead of listing them. The Dunelm price is the only one on the page and
-  carries its date. Amazon's site couldn't be opened to check, so its links are search pages with no
-  prices. None of the links are affiliate links.
+  the photos themselves aren't used. Guessed: all sizes, the doors and what's on the door wall, the exact
+  colours. For show only: bedding, lamps, books, plants, papers.
+- **Room pop-ups:** what is and isn't included is from the furniture page above and each hall's own page.
+  Things "not on the university's list" (hangers, lamp, extension lead, pins) are left out of it, which
+  isn't proof that a room has none. Some Lupton rooms also have a washbasin.
+- **Shops:** each shop's own store page, read on 25 Dec 2026. Hours showed Christmas times then,
+  so the page links to them instead of listing them. The two Dunelm prices are the only ones on the page and
+  carry their date. Every Argos, Dunelm and Primark link was checked that day, a few from a saved copy
+  of the page. Amazon's site couldn't be opened to check, so its links are search pages found through a
+  web search, with no prices. None of the links are affiliate links.
 - **Old flight fares:** Google Flights, through SerpApi. The page's former "Where these numbers come
   from" section is in `_archive/flights/index.html`.
 
