@@ -107,7 +107,8 @@
   .spot:hover::before { transform: scale(1.12); }
   .spot[aria-expanded="true"]::before { background: var(--ink); color: var(--bg); transform: rotate(45deg); }
   .spot.off { opacity: 0; visibility: hidden; }
-  .spot[data-item="bed"]::before { background: var(--link); color: var(--bg); }
+  /* Coloured where there's something to buy, plain where it all comes with the room. */
+  .spot.buy::before { background: var(--link); color: var(--bg); }
   .turns { position: absolute; left: 16px; right: 16px; bottom: 16px; display: none; justify-content: space-between; pointer-events: none; }
   .stage.ready .turns { display: flex; }
   .turns button { pointer-events: auto; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; font-size: 20px; line-height: 1; background: var(--glass); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
@@ -293,12 +294,12 @@
     <section class="block reveal" id="room" aria-labelledby="h-room">
       <div class="block-head">
         <h2 id="h-room">The room, in 3D.</h2>
-        <p class="lede">Turn it around, then tap the bed for where to buy bedding.</p>
+        <p class="lede">Turn it around. Tap anything to see if it comes with the room, and where to buy what doesn't.</p>
       </div>
       <div class="room-bar"><div class="seg" role="group" aria-label="Show the room at" id="roomHall"></div></div>
       <div class="room-wrap" id="roomWrap">
         <div class="stage" id="roomStage">
-          <canvas id="roomCanvas" role="img" aria-label="3D model of a student bedroom with a bed, wardrobe, desk, shelves and noticeboard"></canvas>
+          <canvas id="roomCanvas" role="img" aria-label="3D model of a student bedroom with a bed, wardrobe, desk, shelves, noticeboard, window and door"></canvas>
           <picture id="roomStill"></picture>
           <p class="stage-note" id="roomNote">Loading the 3D view…</p>
           <div id="roomSpots"></div>
@@ -789,50 +790,96 @@ function setupMap() {
 
 /* ---------- 3D room ----------
    What each pop-up says is here; the model itself is in room.js. Shop pages were checked on 25 Dec 2026. */
-const AMAZON = "https://www.amazon.co.uk/";
-const BEDDING = {
-  lupton: {
-    size: "The bed is a single, so look for UK single, 90 × 190 cm.",
-    amazon: [["Fitted sheets", "90-x-190-fitted-sheet/s?k=90+x+190+fitted+sheet"], ["Duvet covers", "single-duvet-cover-set/s?k=single+duvet+cover+set"], ["Duvets and pillows", "single-bed-duvet-pillow/s?k=single+bed+duvet+and+pillow"], ["Mattress covers", "single-bed-mattress-covers/s?k=single+bed+mattress+covers"]],
-    argos: ["Duvet covers", "https://www.argos.co.uk/browse/home-and-furniture/bedding/duvet-cover-sets/c:29474/bed-size:single/"],
-    dunelm: [["White set, £15.40 on 25 Dec", "https://www.dunelm.com/product/non-iron-white-bedding-bundle-single-1000203563"], ["All single bedding", "https://www.dunelm.com/category/home-and-furniture/bedding/all-bedding?sizes=single"]],
-  },
-  stmarks: {
-    size: "The bed is a 4ft small double, 120 × 190 cm. Single sheets won't fit.",
-    amazon: [["Fitted sheets", "small-double-bed-fitted-sheet/s?k=small+double+bed+fitted+sheet"], ["Duvet covers", "small-double-duvet-covers/s?k=small+double+duvet+covers"], ["Duvets", "small-double-duvet-4ft/s?k=small+double+duvet+4ft"], ["Mattress covers", "small-double-mattress-protector/s?k=small+double+mattress+protector"]],
-    argos: ["Fitted sheets", "https://www.argos.co.uk/browse/home-and-furniture/bedding/bed-sheets/c:29476/bed-size:small-double/"],
-    dunelm: [["Small double bedding", "https://www.dunelm.com/category/home-and-furniture/bedding/all-bedding?sizes=small-double"]],
-  },
+const AMAZON = "https://www.amazon.co.uk/", ARGOS = "https://www.argos.co.uk/browse/", DUNELM = "https://www.dunelm.com/", PRIMARK = "https://www.primark.com/en-gb/";
+/* near: the pin in PLACES that the distance is measured to. */
+const SHOPS = {
+  argos: { name: "Argos", where: "Order online, collect in Sainsbury's Headingley, LS6\u00a02UE", near: "Sainsbury's", hours: "https://stores.sainsburys.co.uk/2222/leeds-headingley" },
+  dunelm: { name: "Dunelm", where: "Whitehall Road, Holbeck, LS12\u00a01EF", near: "Dunelm", hours: DUNELM + "stores/leeds" },
+  primark: { name: "Primark", where: "Albion Street, city centre, LS1\u00a05AT", hours: PRIMARK + "stores/leeds/albion-street" },
 };
+/* Each thing: text, then links to Amazon and to each shop. Where the two halls differ, "lupton" and "stmarks" add to or replace the shared part. */
 const ROOM_ITEMS = {
-  bed: { name: "Bed" },
-  wardrobe: { name: "Wardrobe", text: "Comes with the room. Hangers aren't on the university's list, so bring or buy some.", amazon: [["Clothes hangers", "clothes-hangers/s?k=clothes+hangers"]] },
-  desk: { name: "Desk", text: "A study table, a chair and a waste bin come with the room." },
-  shelves: { name: "Shelves", text: "Shelving and storage come with the room." },
+  bed: {
+    name: "Bed", title: "Bedding",
+    lupton: {
+      text: "Bedding isn't included. The bed is a single, so look for UK single, 90\u00a0×\u00a0190\u00a0cm.",
+      amazon: [["Fitted sheets", "90-x-190-fitted-sheet/s?k=90+x+190+fitted+sheet"], ["Duvet covers", "single-duvet-cover-set/s?k=single+duvet+cover+set"], ["Duvets and pillows", "single-bed-duvet-pillow/s?k=single+bed+duvet+and+pillow"], ["Mattress covers", "single-bed-mattress-covers/s?k=single+bed+mattress+covers"]],
+      argos: [["Duvet covers", "home-and-furniture/bedding/duvet-cover-sets/c:29474/bed-size:single/"]],
+      dunelm: [["White set, £15.40 on 25 Dec", "product/non-iron-white-bedding-bundle-single-1000203563"], ["All single bedding", "category/home-and-furniture/bedding/all-bedding?sizes=single"]],
+      primark: [["Duvet covers", "c/home/bedroom/duvet-covers-and-sets"]],
+    },
+    stmarks: {
+      text: "Bedding isn't included. The bed is a 4ft small double, 120\u00a0×\u00a0190\u00a0cm. Single sheets won't fit.",
+      amazon: [["Fitted sheets", "small-double-bed-fitted-sheet/s?k=small+double+bed+fitted+sheet"], ["Duvet covers", "small-double-duvet-covers/s?k=small+double+duvet+covers"], ["Duvets", "small-double-duvet-4ft/s?k=small+double+duvet+4ft"], ["Mattress covers", "small-double-mattress-protector/s?k=small+double+mattress+protector"]],
+      argos: [["Fitted sheets", "home-and-furniture/bedding/bed-sheets/c:29476/bed-size:small-double/"]],
+      dunelm: [["Small double bedding", "category/home-and-furniture/bedding/all-bedding?sizes=small-double"]],
+    },
+  },
+  wardrobe: {
+    name: "Wardrobe",
+    lupton: { text: "Comes with the room. Hangers aren't on the university's list, and a laundry bag helps, because the washing machines are in a separate laundry room." },
+    stmarks: { text: "Comes with the room. Hangers aren't on the university's list. The washing machine is in your shared kitchen." },
+    amazon: [["Hangers", "clothes-hangers/s?k=clothes+hangers"], ["Laundry baskets", "Laundry-Baskets/s?k=Laundry+Baskets"]],
+    argos: [["Hangers", "home-and-garden/laundry-and-cleaning/clothes-hangers/c:789419/"]],
+    dunelm: [["Hangers", "category/home-and-furniture/storage/clothes-storage?product-type=clothes-hangers"]],
+    primark: [["Hangers and laundry baskets", "c/home/home-furnishings/storage-and-accessories"]],
+  },
+  desk: {
+    name: "Desk",
+    text: "The desk, chair and a waste bin come with the room. A lamp and an extension lead aren't on the university's list. UK sockets take the same three-pin plugs as Singapore.",
+    amazon: [["Desk lamps", "desk-lamp/s?k=desk+lamp"], ["Extension leads", "plug-extension-usb/s?k=plug+extension+with+usb"]],
+    argos: [["Desk lamps", "home-and-furniture/lighting/table-lamps/c:29803/type:desk-lamps/"], ["Extension leads", "garden-and-diy/extension-leads-and-cable-reels/c:29659/sockets:4/"]],
+    dunelm: [["Desk lamps", "category/lighting/table-and-desk-lamps?product-type=desk-lamps"]],
+  },
+  shelves: {
+    name: "Shelves",
+    lupton: { text: "Shelves and a bedside unit come with the room. Boxes keep small things tidy on the open shelves." },
+    stmarks: { text: "Shelves, cupboards and a bedside unit come with the room. Boxes keep small things tidy inside." },
+    amazon: [["Storage boxes", "cube-storage-box/s?k=cube+storage+box"]],
+    argos: [["Boxes and baskets", "home-and-furniture/storage-and-organisation/decorative-baskets-and-boxes/c:1000060/"]],
+    dunelm: [["Boxes with lids", "category/home-and-furniture/storage/storage-boxes-and-baskets?product-type=storage-boxes-baskets-with-lids"]],
+    primark: [["Boxes and baskets", "c/home/home-furnishings/storage-and-accessories/boxes-and-baskets"]],
+  },
   board: { name: "Noticeboard", text: "Comes with the room. Pins aren't on the university's list.", amazon: [["Pins for a noticeboard", "drawing-pins-notice-board/s?k=drawing+pins+for+notice+board"]] },
+  bath: {
+    name: "Bathroom",
+    lupton: { text: "The shower and toilet are shared with 4 others. Towels aren't included, and a caddy carries your things there and back.", amazon: [["Towels", "towel-set/s?k=towel+set"], ["Shower caddies", "portable-shower-caddy-basket/s?k=portable+shower+caddy+basket"]] },
+    stmarks: { text: "Your own shower, toilet and basin, with a mirror and a shelf. Towels aren't included.", amazon: [["Towels", "towel-set/s?k=towel+set"], ["Bath mats", "non-slip-bath-mat/s?k=non-slip+bath+mat"]] },
+    argos: [["Towels", "home-and-furniture/bath-towels-and-mats/bath-towels/c:29546/"]],
+    dunelm: [["Towels", "category/home-and-furniture/bathroom/towels"]],
+    primark: [["Towels", "c/home/bathroom/towels"]],
+  },
+  kitchen: {
+    name: "Kitchen",
+    text: "The shared kitchen has a cooker, microwave, fridge/freezer, kettle and iron. Pans, plates, cutlery and utensils aren't included.",
+    amazon: [["Kitchen starter packs", "student-kitchen-starter-pack/s?k=student+kitchen+starter+pack"], ["Pans", "saucepan-set/s?k=saucepan+set"], ["Dinner sets for one", "dinner-set-1/s?k=dinner+set+for+1"], ["Cutlery for one", "knife-fork-spoon-set-1/s?k=knife+fork+spoon+set+for+1"]],
+    argos: [["Pans", "home-and-furniture/cookware/pan-sets/c:29734/"], ["Plates and bowls", "home-and-furniture/tableware/plates-and-bowls/dinnerware-and-dinner-sets/c:29743/"]],
+    dunelm: [["Pans and utensils pack, £14.50 on 25 Dec", "product/kitchen-starter-pack-1000290387"], ["Pans", "category/home-and-furniture/cook-and-dine/cooking/pots-and-pans/pan-sets"]],
+  },
+  window: { name: "Window", text: "Curtains and carpet come with the room, so there's nothing to buy here." },
 };
 const ROOM = { hall: "lupton", item: null, view: null, opener: null };
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js";
 const THREE_HASH = "sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O";
 
 const outLink = (text, url) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
-function amazonHtml(rows) { return `<h4>Amazon</h4><ul class="buys">${rows.map(([t, u]) => `<li>${outLink(t, AMAZON + u)}</li>`).join("")}</ul>`; }
-function beddingHtml() {
-  const b = BEDDING[ROOM.hall], hall = hallById(ROOM.hall);
-  const away = (name) => `${distanceText(metres(hall.at, PLACES.find((p) => p.name === name).at)).replace(" ", "\u00a0")} from ${hallName(hall)}`;
-  const shop = (name, where, links) => `<li class="shop"><b>${name}</b><span>${esc(where)}</span>${links.map(([t, u]) => outLink(t, u)).join("")}</li>`;
-  return `<p>Bedding isn't included. ${b.size}</p>${amazonHtml(b.amazon)}<h4>Shops in Leeds</h4><ul>
-    ${shop("Argos", `Order online, collect in Sainsbury's Headingley, LS6\u00a02UE, ${away("Sainsbury's")}`, [b.argos, ["Store hours", "https://stores.sainsburys.co.uk/2222/leeds-headingley"]])}
-    ${shop("Dunelm", `Whitehall Road, Holbeck, LS12\u00a01EF, ${away("Dunelm")}`, [...b.dunelm, ["Store hours", "https://www.dunelm.com/stores/leeds"]])}
-    ${ROOM.hall === "lupton" ? shop("Primark", "Albion Street, city centre, LS1\u00a05AT", [["Duvet covers", "https://www.primark.com/en-gb/c/home/bedroom/duvet-covers-and-sets"], ["Store hours", "https://www.primark.com/en-gb/stores/leeds/albion-street"]]) : ""}
-  </ul>`;
+/* What one thing says in the hall that's showing. */
+function itemHere(item) { const it = ROOM_ITEMS[item]; return { ...it, ...it[ROOM.hall] }; }
+function buyHtml(it) {
+  const hall = hallById(ROOM.hall);
+  const shops = Object.entries({ argos: ARGOS, dunelm: DUNELM, primark: PRIMARK }).filter(([id]) => it[id]).map(([id, base]) => {
+    const s = SHOPS[id], pin = s.near && PLACES.find((p) => p.name === s.near);
+    const away = pin ? `, ${distanceText(metres(hall.at, pin.at)).replace(" ", "\u00a0")} from ${hallName(hall)}` : "";
+    return `<li class="shop"><b>${s.name}</b><span>${esc(s.where + away)}</span>${it[id].map(([t, u]) => outLink(t, base + u)).join("")}${outLink("Store hours", s.hours)}</li>`;
+  }).join("");
+  return (it.amazon ? `<h4>Amazon</h4><ul class="buys">${it.amazon.map(([t, u]) => `<li>${outLink(t, AMAZON + u)}</li>`).join("")}</ul>` : "") + (shops ? `<h4>Shops in Leeds</h4><ul>${shops}</ul>` : "");
 }
 
 function openItem(item, opener) {
-  const it = ROOM_ITEMS[item], pop = $("roomPop");
+  const it = itemHere(item), pop = $("roomPop");
   ROOM.item = item;
   ROOM.opener = opener || null;
-  pop.innerHTML = `<button type="button" class="pop-close" aria-label="Close">&times;</button><h3 id="popTitle">${item === "bed" ? "Bedding" : it.name}</h3>` + (item === "bed" ? beddingHtml() : `<p>${esc(it.text)}</p>${it.amazon ? amazonHtml(it.amazon) : ""}`);
+  pop.innerHTML = `<button type="button" class="pop-close" aria-label="Close">&times;</button><h3 id="popTitle">${it.title || it.name}</h3><p>${esc(it.text)}</p>${buyHtml(it)}`;
   pop.hidden = true;
   void pop.offsetWidth; /* start the entrance again when one pop-up replaces another */
   pop.hidden = false;
@@ -858,7 +905,7 @@ function renderRoom() {
   $("roomHall").innerHTML = PLACES.filter((p) => p.type === "hall").map((p) => `<button type="button" data-hall="${p.id}" aria-pressed="${p.id === ROOM.hall}">${esc(hallName(p))}</button>`).join("");
   const still = (look) => `img/room-${ROOM.hall}-${look}.jpg`;
   $("roomStill").innerHTML = `<source media="(prefers-color-scheme: dark)" srcset="${still("dark")}"><img src="${still("light")}" alt="" loading="lazy" width="1048" height="1000">`;
-  $("roomFoot").textContent = `An illustration drawn from photos of ${ROOM.hall === "lupton" ? "Lupton rooms" : "one St Marks room, which has its own shower room (not shown)"}. Sizes and colours are estimates and yours may differ. Bedding, lamps, books and plants are only for show.`;
+  $("roomFoot").textContent = `An illustration drawn from photos of ${ROOM.hall === "lupton" ? "Lupton rooms" : "one St Marks room"}. Sizes, colours and where the doors are are estimates, and yours may differ. Bedding, lamps, books and plants are only for show.`;
 }
 
 function addScript(src, integrity) {
@@ -885,7 +932,7 @@ async function loadRoom() {
     });
     Object.entries(ROOM_ITEMS).forEach(([item, it]) => {
       const b = spots[item] = document.createElement("button");
-      Object.assign(b, { type: "button", className: "spot", title: it.name });
+      Object.assign(b, { type: "button", className: itemHere(item).amazon ? "spot buy" : "spot", title: it.name });
       b.dataset.item = item;
       b.setAttribute("aria-label", it.name);
       b.setAttribute("aria-expanded", "false");
