@@ -826,9 +826,10 @@ const ROOM_ITEMS = {
   },
   desk: {
     name: "Desk",
-    text: "The desk, chair and a waste bin come with the room. A lamp and an extension lead aren't on the university's list. UK sockets take the same three-pin plugs as Singapore.",
-    amazon: [["Desk lamps", "desk-lamp/s?k=desk+lamp"], ["Extension leads", "plug-extension-usb/s?k=plug+extension+with+usb"]],
-    argos: [["Desk lamps", "home-and-furniture/lighting/table-lamps/c:29803/type:desk-lamps/"], ["Extension leads", "garden-and-diy/extension-leads-and-cable-reels/c:29659/sockets:4/"]],
+    lupton: { text: "The desk, chair and a waste bin come with the room. Leeds' photos also show a lamp fixed to the wall, so check yours before you buy one. UK sockets take the same three-pin plugs as Singapore." },
+    stmarks: { text: "The desk, chair and a waste bin come with the room. A lamp and an extension lead aren't on the university's list. UK sockets take the same three-pin plugs as Singapore." },
+    amazon: [["Extension leads", "plug-extension-usb/s?k=plug+extension+with+usb"], ["Desk lamps", "desk-lamp/s?k=desk+lamp"]],
+    argos: [["Extension leads", "garden-and-diy/extension-leads-and-cable-reels/c:29659/sockets:4/"], ["Desk lamps", "home-and-furniture/lighting/table-lamps/c:29803/type:desk-lamps/"]],
     dunelm: [["Desk lamps", "category/lighting/table-and-desk-lamps?product-type=desk-lamps"]],
   },
   shelves: {
@@ -905,7 +906,9 @@ function renderRoom() {
   $("roomHall").innerHTML = PLACES.filter((p) => p.type === "hall").map((p) => `<button type="button" data-hall="${p.id}" aria-pressed="${p.id === ROOM.hall}">${esc(hallName(p))}</button>`).join("");
   const still = (look) => `img/room-${ROOM.hall}-${look}.jpg`;
   $("roomStill").innerHTML = `<source media="(prefers-color-scheme: dark)" srcset="${still("dark")}"><img src="${still("light")}" alt="" loading="lazy" width="1048" height="1000">`;
-  $("roomFoot").textContent = `An illustration drawn from photos of ${ROOM.hall === "lupton" ? "Lupton rooms" : "one St Marks room"}. Sizes, colours and door positions are estimates, and yours may differ. Bedding, lamps, books and plants are only for show.`;
+  $("roomFoot").textContent = ROOM.hall === "lupton"
+    ? "The layout follows the university's own Lupton photos. Sizes and the door are estimates, and your room may differ. Bedding, books and plants are only for show."
+    : "The layout follows one photo from a room advert, not the university's. Sizes, colours and door positions are estimates, and your room may differ. Bedding, the lamp, books and plants are only for show.";
 }
 
 function addScript(src, integrity) {
