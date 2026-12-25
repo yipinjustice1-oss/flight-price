@@ -43,10 +43,13 @@ This is kept here and off the page on purpose. The page itself shows only when e
 - **3D rooms:** what comes with a room is from the university's
   [furniture page](https://accommodation.leeds.ac.uk/info/6/living_in_a_residence/25/furniture_and_facilities).
   Neither residence publishes room sizes or a floor plan, so every measurement is an estimate. The Lupton
-  layout follows three photos in a [room advert](https://www.spareroom.co.uk/flatshare/west_yorkshire/headingley/17491193),
-  and St Marks one photo in [another](https://www.spareroom.co.uk/flatshare/west_yorkshire/leeds/16649838);
-  the photos themselves aren't used. Guessed: all sizes, the doors and what's on the door wall, the exact
-  colours. For show only: bedding, lamps, books, plants, papers.
+  layout follows the 360 view and a bedroom photo on the university's
+  [Lupton page](https://accommodation.leeds.ac.uk/residence/7/lupton-residences), seen on 25 Dec 2026, and
+  three photos in a [room advert](https://www.spareroom.co.uk/flatshare/west_yorkshire/headingley/17491193).
+  The two university photos show different rooms: one has patterned curtains, the other orange like the model.
+  St Marks follows one photo in [another advert](https://www.spareroom.co.uk/flatshare/west_yorkshire/leeds/16649838).
+  The photos themselves aren't used. Guessed: all sizes, the doors and what's on the door wall, and at
+  St Marks the exact colours. For show only: bedding, books, plants, papers and the St Marks desk lamp.
 - **Room pop-ups:** what is and isn't included is from the furniture page above and each hall's own page.
   Things "not on the university's list" (hangers, lamp, extension lead, pins) are left out of it, which
   isn't proof that a room has none. Some Lupton rooms also have a washbasin.
