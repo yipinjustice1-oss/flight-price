@@ -426,5 +426,5 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   if (window.ResizeObserver) new ResizeObserver(() => { draw(); }).observe(canvas); else window.addEventListener("resize", draw);
   canvas.addEventListener("webglcontextrestored", () => { renderer.shadowMap.needsUpdate = true; draw(); });
 
-  return { show, turn, focus, setDark, draw, enter() { if (!calm()) { now.az = HOME.az + 0.9; } draw(); } };
+  return { show, turn, focus, setDark, draw };
 };

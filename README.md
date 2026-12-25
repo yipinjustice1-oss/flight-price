@@ -9,7 +9,8 @@ on the map and is built for phones first.
 - **3D rooms.** A Lupton and a St Marks bedroom you can turn. Tapping something opens a pop-up; the bed's
   says where to buy bedding, on Amazon and in Leeds shops. The words and links are in `ROOM_ITEMS` and
   `BEDDING` in `index.html`; the model is in `room.js`. It uses three.js, which loads only when the
-  section is close to the screen. With no 3D support the pop-ups still open from the buttons below it.
+  section is close to the screen. Until then, or with no 3D support, the pictures in `img/` show instead and
+  the pop-ups still open from the buttons below.
 - **Currency converter.** Pounds, euros and Singapore dollars in any direction, pounds to SGD by
   default. The rate is new every day at about 8 am Singapore time and is loaded by the page itself,
   with no key, no schedule and no SerpApi search. If it can't be loaded, the last saved rate is used
@@ -56,7 +57,7 @@ This is kept here and off the page on purpose. The page itself shows only when e
 ## Files
 
 - `index.html`: the page
-- `room.js`: the 3D rooms
+- `room.js`: the 3D rooms, and `img/`: a still picture of each
 - `scripts/fetch_trains.py`: the train, coach and flight lookup (standard library only)
 - `.github/workflows/check-trains.yml`: runs that lookup by hand
 - `data/trains.json`: saved lookups
