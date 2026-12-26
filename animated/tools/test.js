@@ -2,6 +2,9 @@ const p = new URLSearchParams(location.search), W = +(p.get("w") || 400), H = +(
 const o = document.getElementById("o"), errors = [];
 const say = (ok, ...t) => { o.textContent += (ok === true ? "ok   " : ok === false ? "FAIL " : "     ") + t.join(" ") + "\n"; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/* Slow test browsers draw few frames a second, so wait for the end state and say how long it took. */
+const until = async (ok, max = 8000) => { const t = performance.now(); while (!ok()) { if (performance.now() - t > max) return -1; await wait(50); } return Math.round(performance.now() - t); };
+const frames = (w) => new Promise((r) => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t < 1000 ? w.requestAnimationFrame(f) : r(n); }; w.requestAnimationFrame(f); });
 const f = document.createElement("iframe");
 f.style.width = W + "px";
 f.style.height = H + "px";
@@ -45,7 +48,7 @@ async function run() {
   const top = (s) => $(s).getBoundingClientRect().top + w.scrollY, box = (s) => $(s).getBoundingClientRect();
   const shift = (el) => new w.DOMMatrix(w.getComputedStyle(el).transform);
   const phone = W <= 820, still = Q.includes("still");
-  say(null, `${W}x${H} ${Q}`);
+  say(null, `${W}x${H} ${Q}`, "frames a second:", await frames(w));
   say(d.documentElement.scrollWidth <= W, "no sideways scroll; page is", d.documentElement.scrollHeight, "tall");
   say($$("#map .pin").length === 27, "pins", $$("#map .pin").length, "| street pictures", $$("#map img.leaflet-tile-loaded, #map img.leaflet-image-layer").length);
   if (phone) say(box("#map").bottom <= H, "map ends at", Math.round(box("#map").bottom), "of", H, "on the first screen");
@@ -71,13 +74,15 @@ async function run() {
   const t1 = track();
   say(still ? t0 === t1 : t0 !== t1, "price strip moved", Math.round(t0 - t1), "px in half a second");
   if (!still) {
-    $(".marquee-stop").click(); await wait(200);
-    const a = track(); await wait(400);
-    say(a === track(), "stop button stops it");
+    $(".marquee-stop").click();
+    let last = track(), same = performance.now();
+    const ms = await until(() => { const x = track(); if (x !== last) { last = x; same = performance.now(); } return performance.now() - same > 600; });
+    say(ms >= 0, "stop button stops it, still after ms:", ms - 600);
   }
 
   await go(top("#room"), 1800);
-  say($(".stage").classList.contains("ready"), "room starts (pretend graphics card)");
+  const ready = await until(() => $(".stage").classList.contains("ready"));
+  say(ready >= 0, "room starts (pretend graphics card), ms:", ready);
   const spot = (i) => Math.round(shift($(`.spot[aria-label="${i}"]`)).m41);
   const note = () => $$(".beat").map((b, i) => [i, +w.getComputedStyle(b).opacity]).filter((x) => x[1] > 0.5).map((x) => x[0]).join("");
   const from = phone ? top(".beats") - H * 0.6 : top(".story-pin") - 56, len = phone ? $(".beats").offsetHeight : H * 3, seen = [];
@@ -89,21 +94,26 @@ async function run() {
   say(still ? new Set(seen).size === 1 : new Set(seen).size > 5, `bed marker x${phone ? "" : "/note showing"} as you scroll:`, seen.join(" "));
 
   await go(top(".story > .chips") - H * 0.6);
+  const took = [];
   for (const n of ["Bed", "Wardrobe", "Desk", "Shelves", "Noticeboard", "Bathroom", "Kitchen", "Window"]) {
-    btn(n, ".story > .chips button").click(); await wait(650);
-    const r = $(".sheet")?.getBoundingClientRect();
-    if (!r || !txt(".sheet h3") || r.bottom > H + 1 || r.top < 0) say(false, n, "sheet", JSON.stringify(r));
+    btn(n, ".story > .chips button").click();
+    const inPlace = () => { const r = $(".sheet")?.getBoundingClientRect(); return r && txt(".sheet h3") && r.bottom <= H + 1 && r.top >= 0; };
+    const ms = await until(inPlace);
+    if (ms < 0) say(false, n, "sheet never settled"); else took.push(ms);
+    await wait(300);
   }
-  say(txt(".sheet h3") === "Window", "eight shopping sheets open, last:", txt(".sheet h3"));
+  say(txt(".sheet h3") === "Window", "eight shopping sheets open, last:", txt(".sheet h3"), "| ms each:", took.join(" "));
   btn("Bed", ".story > .chips button").click(); await wait(900);
   say(null, "bed at Lupton:", txt(".sheet > p"), "| links", $$(".sheet a").length, "| sheet", Math.round(box(".sheet").top), "to", Math.round(box(".sheet").bottom), "| stage bottom", Math.round(box(".stage").bottom));
-  $(".sheet-close").click(); await wait(1200);
-  say(!$(".sheet"), "sheet closes");
+  $(".sheet-close").click();
+  const shut = await until(() => !$(".sheet"));
+  say(shut >= 0, "sheet closes, ms:", shut);
   btn("St Marks", "#room .seg button").click(); await wait(500);
   btn("Bed", ".story > .chips button").click(); await wait(700);
   say(/small double/.test(txt(".sheet > p")), "bed at St Marks:", txt(".sheet > p"));
-  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" })); await wait(1200);
-  say(!$(".sheet"), "Escape closes it");
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
+  const esc = await until(() => !$(".sheet"));
+  say(esc >= 0, "Escape closes it, ms:", esc);
 
   const set = (el, v) => {
     const input = el.tagName === "INPUT";
