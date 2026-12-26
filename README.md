@@ -36,7 +36,8 @@ and the room turns as you scroll past it. With reduced motion turned on in a pho
 
 The page as it was on 26 Dec 2026 is kept on the branch `before-animated`. Two ways back:
 
-- **For good:** revert the commit "Put the animated page live" on `main`. Saved train lookups stay.
+- **For good:** `git rm -rq animated assets && git checkout before-animated -- . ':!data'` on `main`, then commit and
+  push. Saved train lookups stay.
 - **Fast, from a phone:** repository Settings, Pages, change the branch from `main` to `before-animated`, Save.
   Change it back to `main` to return to the animated page.
 

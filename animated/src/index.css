@@ -244,7 +244,9 @@ td small { display: block; color: var(--text-muted); font-size: 14px; }
   #map .leaflet-bar { margin: 0 0 16px 14px; }
   .nearby { position: static; width: auto; border-radius: 0; box-shadow: none; background: none; padding: 26px var(--gutter) 0; overflow: visible; }
   .place-list:not(.open) li:nth-child(n+6) { display: none; }
-  .sticker-spot { top: 14px; right: 14px; }
+  .sticker-spot { top: 14px; right: 14px; transition: opacity .25s; }
+  /* The sticker sits on the map here, so it steps aside while a place is open. */
+  #places:has(.leaflet-popup) .sticker-spot { opacity: 0; }
   .sticker { width: 124px; padding: 10px 12px; }
   .sticker span { font-size: 13px; }
   .sticker b { font-size: 29px; }
