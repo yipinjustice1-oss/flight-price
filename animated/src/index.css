@@ -87,7 +87,7 @@
 .dark .pin:not(.hall) { border-color: #0F0F0E; }
 .pin.land { animation: land .8s var(--ease) both; }
 @keyframes land { from { opacity: 0; transform: translateY(-34px) scale(.5); } }
-.ring { stroke: var(--text-primary); stroke-width: 1.5; stroke-opacity: .5; stroke-dasharray: 3 6; fill: var(--accent); fill-opacity: .1; transform-box: fill-box; transform-origin: center; }
+.ring { stroke: var(--text-primary); stroke-width: 1.5; stroke-opacity: .5; stroke-dasharray: 3 6; fill: var(--accent); fill-opacity: .07; transform-box: fill-box; transform-origin: center; }
 .ring.open { animation: open 1.3s var(--ease) both; }
 @keyframes open { from { opacity: 0; transform: scale(.05); } }
 .ring-tag { width: max-content; margin: 0 auto; padding: 3px 9px; border-radius: 999px; background: var(--glass); font-size: 12px; font-weight: 600; line-height: 18px; }
@@ -100,7 +100,7 @@
 .far { text-align: right; white-space: nowrap; font-size: 15px; font-weight: 600; }
 .far a { display: block; padding: 3px 0 5px; font-size: 14px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
 /* The yellow "reduced" label from a British supermarket shelf. */
-.sticker-spot { position: absolute; z-index: 1; top: -62px; right: calc(var(--gutter) + 380px); pointer-events: none; }
+.sticker-spot { position: absolute; z-index: 1; top: -232px; right: calc(var(--gutter) + 24px); pointer-events: none; }
 .sticker { display: grid; gap: 2px; width: 172px; padding: 14px 16px 13px; background: var(--accent); color: var(--on-accent); border-radius: 6px; transform: rotate(-7deg); box-shadow: 0 10px 26px -10px rgb(0 0 0 / .45); animation: stick .7s .9s var(--ease) both; }
 .sticker span { font-size: 14px; font-weight: 600; line-height: 1.15; }
 .sticker b { font: 900 40px/1 var(--font-display); letter-spacing: -.045em; }

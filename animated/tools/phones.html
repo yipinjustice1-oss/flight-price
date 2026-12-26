@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Phone views</title>
+<!-- Three phone-sized views side by side. ?a=…&b=…&c=… are what follows index.html, such as ?theme=dark#room -->
+<style>body{margin:0;display:flex;gap:14px;background:#777}iframe{width:400px;height:890px;border:0;flex:none;background:#fff}</style>
+<script>
+const q=new URLSearchParams(location.search);
+for(const k of "abc"){const f=document.createElement("iframe");f.src="../dist/index.html"+(q.get(k)||"");document.body.append(f)}
+/* ?y=1200 scrolls all three */
+if(q.get("y"))setTimeout(()=>{for(const f of frames)f.scrollTo(0,+q.get("y"))},2500);
+</script>

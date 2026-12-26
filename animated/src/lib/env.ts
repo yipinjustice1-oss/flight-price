@@ -8,7 +8,10 @@ function useMedia(query: string) {
 }
 export const usePhone = () => useMedia("(max-width: 820px)");
 /* ?still=1 shows what someone with reduced motion turned on sees. */
-const FORCED = new URLSearchParams(location.search).has("still");
+const ASKED = new URLSearchParams(location.search);
+const FORCED = ASKED.has("still");
+/* ?theme=dark or ?theme=light, for looking at both. */
+if (ASKED.get("theme")) document.documentElement.dataset.theme = ASKED.get("theme") === "dark" ? "dark" : "light";
 export const calmNow = () => FORCED || matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const useCalm = () => useMedia("(prefers-reduced-motion: reduce)") || FORCED;
 if (FORCED) document.documentElement.classList.add("still");
