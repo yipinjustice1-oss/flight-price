@@ -233,13 +233,13 @@ td small { display: block; color: var(--text-muted); font-size: 14px; }
   /* Headline, two rows of controls, then the map: all on the first screen. */
   .hero-head { gap: 14px; padding: 18px var(--gutter) 14px; }
   .hero-controls { display: grid; gap: 10px; }
-  .hero-head .display { font-size: clamp(2.6rem, 13vw, 4.6rem); }
+  .hero-head .display { font-size: clamp(2.4rem, 11.4vw, 4.6rem); }
   .seg { display: flex; }
   .seg button { flex: 1; padding: 14px 6px; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter); scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chips button { flex: none; }
-  #map { height: clamp(330px, 60svh, 540px); }
+  #map { height: clamp(320px, 56svh, 540px); }
   #map .leaflet-bar { margin: 0 0 16px 14px; }
   .nearby { position: static; width: auto; border-radius: 0; box-shadow: none; background: none; padding: 26px var(--gutter) 0; overflow: visible; }
   .place-list:not(.open) li:nth-child(n+6) { display: none; }

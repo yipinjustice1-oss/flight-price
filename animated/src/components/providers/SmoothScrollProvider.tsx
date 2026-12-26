@@ -12,6 +12,13 @@ ScrollTrigger.config({ ignoreMobileResize: true });
    Touch keeps the phone's own scrolling. */
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const calm = useCalm();
+  /* A link straight to a section: the browser looks for it before React has drawn it, so go there once it exists. */
+  useEffect(() => {
+    const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (!el) return;
+    const t = setTimeout(() => { ScrollTrigger.refresh(); window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 56); }, 60);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     /* Late fonts and pictures move things; measure again once they're in. */
     const measure = () => ScrollTrigger.refresh();
