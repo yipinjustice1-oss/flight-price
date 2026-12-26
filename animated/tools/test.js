@@ -147,4 +147,4 @@ f.onload = async () => {
   say(errors.length === 0, "errors:", errors.join(" ; ") || "none");
   document.title = "Checks done";
 };
-f.src = (p.get("page") ? "../dist-page/index.html" : "../dist/index.html") + Q;
+f.src = (p.get("src") || (p.get("page") ? "../dist-page/index.html" : "../dist/index.html")) + Q;
