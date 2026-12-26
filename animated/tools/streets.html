@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Streets, one piece at a time</title>
+<!-- Used once, to take the still picture of the streets for the private preview. ?p=0 to ?p=7 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>body{margin:0}#m{width:1280px;height:900px}</style><div id="m"></div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const p=+new URLSearchParams(location.search).get("p"),m=L.map("m",{zoomControl:false,attributionControl:false,fadeAnimation:false});
+const nw=L.CRS.EPSG3857.latLngToPoint(L.latLng(53.8325,-1.6005),16).floor(),at=nw.add([1280*(p%2)+640,900*Math.floor(p/2)+450]);
+m.setView(L.CRS.EPSG3857.pointToLatLng(at,16),16);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png").on("load",()=>document.title="ready "+p).addTo(m);
+</script>
