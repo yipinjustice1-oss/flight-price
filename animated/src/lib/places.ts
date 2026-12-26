@@ -1,0 +1,40 @@
+/* To add a pin, copy a line in PLACES. Positions are latitude, longitude from OpenStreetMap. */
+export type PlaceType = "hall" | "shop" | "health" | "campus" | "station" | "other";
+export interface Place { type: PlaceType; id?: string; letter?: string; name: string; note: string; at: [number, number] }
+export const PLACE_TYPES: Record<PlaceType, { name: string; color: string; letter: string }> = {
+  hall: { name: "Halls", color: "", letter: "" },
+  shop: { name: "Groceries", color: "#2F7D5C", letter: "G" },
+  health: { name: "Pharmacy and doctor", color: "#BF4A3F", letter: "H" },
+  campus: { name: "Campus", color: "#33619C", letter: "C" },
+  station: { name: "Stations and stops", color: "#6D5CA6", letter: "T" },
+  other: { name: "Post and home", color: "#94691F", letter: "P" },
+};
+export const PLACES: Place[] = [
+  { type: "hall", id: "lupton", letter: "L", name: "Lupton Residences", note: "Alma Road, LS6 2PG", at: [53.82204, -1.57620] },
+  { type: "hall", id: "stmarks", letter: "S", name: "St Marks Residence", note: "St Marks Street, LS2 9EL", at: [53.81085, -1.55453] },
+  { type: "shop", name: "Sainsbury's", note: "Otley Road, Headingley", at: [53.82196, -1.57808] },
+  { type: "shop", name: "Co-op Food", note: "Cardigan Road", at: [53.81221, -1.57699] },
+  { type: "shop", name: "Aldi, Meanwood", note: "Stonegate Road", at: [53.82837, -1.56461] },
+  { type: "shop", name: "Waitrose", note: "Green Road, Meanwood", at: [53.82846, -1.56769] },
+  { type: "shop", name: "Aldi, Burley", note: "Evanston Avenue, Cardigan Fields", at: [53.80563, -1.58403] },
+  { type: "shop", name: "Asda", note: "Kirkstall Road", at: [53.80725, -1.58710] },
+  { type: "shop", name: "Continental Supermarket", note: "Brudenell Grove, Hyde Park", at: [53.81146, -1.56791] },
+  { type: "shop", name: "Co-op, student union", note: "Lifton Place, on campus", at: [53.80662, -1.55607] },
+  { type: "shop", name: "Taste the Orient", note: "Blenheim Terrace, by campus", at: [53.80738, -1.55118] },
+  { type: "health", name: "Boots", note: "Otley Road, Headingley", at: [53.82249, -1.57859] },
+  { type: "health", name: "Superdrug", note: "Otley Road, Headingley", at: [53.82226, -1.57840] },
+  { type: "health", name: "Headingley Pharmacy", note: "Shire Oak Street", at: [53.82096, -1.57671] },
+  { type: "health", name: "Leeds Student Medical Practice", note: "Blenheim Walk", at: [53.80737, -1.54910] },
+  { type: "campus", name: "Parkinson Building", note: "Woodhouse Lane, main entrance", at: [53.80780, -1.55271] },
+  { type: "campus", name: "Business School", note: "Maurice Keyworth Building, Moorland Road", at: [53.80805, -1.56152] },
+  { type: "campus", name: "Student union", note: "Lifton Place", at: [53.80653, -1.55617] },
+  { type: "campus", name: "Laidlaw Library", note: "Hillary Place", at: [53.80680, -1.55187] },
+  { type: "campus", name: "The Edge", note: "Gym and pool, Willow Terrace Road", at: [53.80421, -1.55321] },
+  { type: "station", name: "Leeds station", note: "Trains to London, York and Manchester Airport", at: [53.79441, -1.54862] },
+  { type: "station", name: "Headingley station", note: "Station Approach", at: [53.81804, -1.59448] },
+  { type: "station", name: "Burley Park station", note: "Ashville Road", at: [53.81206, -1.57785] },
+  { type: "station", name: "Leeds University bus stop", note: "Woodhouse Lane, by St Marks Street", at: [53.80989, -1.55528] },
+  { type: "other", name: "Headingley Post Office", note: "North Lane", at: [53.82094, -1.57838] },
+  { type: "other", name: "Charing Cross Post Office", note: "Woodhouse Street", at: [53.81274, -1.55115] },
+  { type: "other", name: "Dunelm", note: "Bedding and homeware, Spence Lane, Holbeck", at: [53.79031, -1.56591] },
+];

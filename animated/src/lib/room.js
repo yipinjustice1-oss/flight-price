@@ -1,7 +1,9 @@
-/* The 3D rooms. index.html loads this file, and three.js, only when the room section is near the screen.
+/* The 3D rooms, from room.js on the live page. Loaded with three.js only when the room section is near the screen.
    Lupton follows Leeds' own photos, St Marks one advert photo; every measurement is an estimate (see README.md).
    Units are metres. x runs from the bed wall to the desk wall, z from the window to the door. */
-window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
+import * as THREE from "three";
+
+export function createRoom(canvas, { onPick, onView, calm }) {
   const WOOD = "#CFA470", WOOD_DARK = "#BB8D58", WHITE = "#F4F2EC", WALL = "#F3EEE2", METAL = "#9AA0A6", INK = "#26272B";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
@@ -408,6 +410,18 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     draw();
   }
   function turn(by) { goal.az += by; draw(); }
+  /* Follows the scroll: p runs through the stops, 0 at the first, 1 at the second and so on. */
+  function track(stops, p) {
+    const i = Math.max(0, Math.min(stops.length - 2, Math.floor(p))), t = Math.max(0, Math.min(1, p - i)), k = t * t * (3 - 2 * t);
+    const pose = ({ az, item }) => {
+      const at = item && current.spots[item];
+      return at ? { az, x: at[0] * 0.45, y: HOME.y + (at[1] - HOME.y) * 0.3, z: at[2] * 0.45, zoom: 0.8 } : { az, x: HOME.x, y: HOME.y, z: HOME.z, zoom: 1 };
+    };
+    const a = pose(stops[i]), b = pose(stops[i + 1]);
+    Object.keys(a).forEach((key) => { goal[key] = a[key] + (b[key] - a[key]) * k; });
+    goal.el = HOME.el;
+    draw();
+  }
 
   /* ---------- Touch and mouse ----------
      Sideways turns the room. An up or down swipe is left to the page (touch-action in the CSS). */
@@ -454,5 +468,6 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   if (window.ResizeObserver) new ResizeObserver(() => { draw(); }).observe(canvas); else window.addEventListener("resize", draw);
   canvas.addEventListener("webglcontextrestored", () => { renderer.shadowMap.needsUpdate = true; draw(); });
 
-  return { show, turn, focus, setDark, draw };
-};
+  function dispose() { cancelAnimationFrame(frame); renderer.dispose(); }
+  return { show, turn, focus, track, setDark, draw, dispose };
+}
