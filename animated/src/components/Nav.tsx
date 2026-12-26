@@ -6,9 +6,14 @@ const SECTIONS = [["places", "Map"], ["room", "Room"], ["converter", "Money"], [
 export function Nav() {
   const [here, setHere] = useState("places");
   useEffect(() => {
-    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setHere(e.target.id); }), { rootMargin: "-45% 0px -50% 0px" });
-    SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) seen.observe(el); });
-    return () => seen.disconnect();
+    /* The section that crosses the middle of the screen, looked up at most once a frame. */
+    let frame = 0;
+    const look = () => { frame = 0; setHere(SECTIONS.reduce((found, [id]) => (document.getElementById(id)!.getBoundingClientRect().top < innerHeight / 2 ? id : found), "places")); };
+    const soon = () => { if (!frame) frame = requestAnimationFrame(look); };
+    const grown = new ResizeObserver(soon);
+    grown.observe(document.body);
+    addEventListener("scroll", soon, { passive: true });
+    return () => { cancelAnimationFrame(frame); grown.disconnect(); removeEventListener("scroll", soon); };
   }, []);
   return (
     <>
