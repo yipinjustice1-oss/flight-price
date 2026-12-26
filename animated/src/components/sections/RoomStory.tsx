@@ -11,7 +11,7 @@ import type { RoomView, Stop } from "../../lib/room";
 
 /* One full turn of the room, stopping at the things worth knowing before you fly. */
 const TURN = Math.PI * 2, HOME = 0.62;
-const STOPS: Stop[] = [{ az: HOME, item: null }, { az: HOME + 0.25, item: "bed" }, { az: -0.62, item: "desk" }, { az: -2.55, item: "kitchen" }, { az: HOME - TURN, item: null }];
+const STOPS: Stop[] = [{ az: HOME, item: null }, { az: HOME + 0.25, item: "bed" }, { az: -0.3, item: "desk" }, { az: -2.8, item: "kitchen" }, { az: HOME - TURN, item: null }];
 const BEATS: { item: ItemId | null; title: string; text?: string }[] = [
   { item: null, title: "Your room, before you land.", text: "Bed, desk, chair, shelves, wardrobe and curtains are already there. Scroll to walk round it." },
   { item: "bed", title: "Bring your own bedding." },
