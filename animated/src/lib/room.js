@@ -1,7 +1,9 @@
-/* The 3D rooms. index.html loads this file, and three.js, only when the room section is near the screen.
-   Layouts follow photos of a Lupton and a St Marks room; every measurement is an estimate (see README.md).
+/* The 3D rooms, from room.js on the live page. Loaded with three.js only when the room section is near the screen.
+   Lupton follows Leeds' own photos, St Marks one advert photo; every measurement is an estimate (see README.md).
    Units are metres. x runs from the bed wall to the desk wall, z from the window to the door. */
-window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
+import * as THREE from "three";
+
+export function createRoom(canvas, { onPick, onView, calm }) {
   const WOOD = "#CFA470", WOOD_DARK = "#BB8D58", WHITE = "#F4F2EC", WALL = "#F3EEE2", METAL = "#9AA0A6", INK = "#26272B";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
@@ -93,8 +95,8 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     parts.flat(3).forEach((p) => g.add(p));
     return g;
   }
-  function chair(x, z, turn) {
-    const seat = [box(0.46, 0.07, 0.44, INK, 0, 0.42, 0, 0.03), box(0.44, 0.4, 0.06, INK, 0, 0.52, 0.23, 0.028)];
+  function chair(x, z, turn, color = INK) {
+    const seat = [box(0.46, 0.07, 0.44, color, 0, 0.42, 0, 0.03), box(0.44, 0.4, 0.06, color, 0, 0.52, 0.23, 0.028)];
     seat[1].rotation.x = 0.14;
     const sides = [-1, 1].map((s) => [
       tube([[s * 0.25, 0, -0.22], [s * 0.25, 0.4, -0.21], [s * 0.26, 0.64, -0.17], [s * 0.26, 0.68, 0.02], [s * 0.24, 0.66, 0.24]], 0.013, METAL),
@@ -116,6 +118,19 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     g.position.set(x, y, z);
     g.rotation.y = turn;
     return g;
+  }
+  /* Fixed to the window wall: two arms that fold, and a long white shade. */
+  function wallLamp(x, y, z) {
+    const at = (a, b, c) => [x + a, y + b, z + c], [ax, ay, az] = at(-0.62, -0.03, 0.2);
+    const shade = box(0.26, 0.045, 0.08, "#FFFFFF", ax, ay - 0.02, az, 0.015), tube1 = box(0.22, 0.012, 0.05, glowMat, ax, ay - 0.032, az, 0.005);
+    shade.rotation.z = tube1.rotation.z = 0.08;
+    tube1.castShadow = false;
+    return [box(0.05, 0.12, 0.05, "#FFFFFF", x, y - 0.06, z + 0.025, 0.01), tube([at(0, 0, 0.05), at(-0.24, -0.22, 0.14)], 0.009, "#E9EAEA"), tube([at(-0.24, -0.22, 0.14), at(-0.5, 0, 0.2)], 0.009, "#E9EAEA"), shade, tube1];
+  }
+  function radiator(wall, x, z, w) {
+    const parts = [box(0.05, 0.5, w, "#FAF9F5", x - 0.06, 0.12, z, 0.012)];
+    for (let i = 0; i < Math.floor(w / 0.06); i++) parts.push(box(0.012, 0.42, 0.03, "#FFFFFF", x - 0.088, 0.16, z - w / 2 + 0.05 + i * 0.06, 0.004));
+    parts.forEach((m) => wall.add(m));
   }
   const plant = (x, y, z, s = 1) => {
     const g = new THREE.Group();
@@ -175,16 +190,18 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     const [left, right, back, front] = walls;
     return { room, left, right, back, front, walls };
   }
-  function windowOn(wall, D, x, y, w, h, bars) {
-    const z = -D / 2, f = 0.05, add = (...p) => p.forEach((m) => { m.castShadow = false; wall.add(m); });
-    add(box(w, h, 0.012, paneMat, x, y, z + 0.004, 0.002));
-    [[x, y - f / 2, w + f, f], [x, y + h - f / 2, w + f, f], ...bars.h.map((b) => [x, y + h * b, w, 0.035])].forEach(([a, b, c, d]) => add(box(c, d, 0.05, "#FFFFFF", a, b, z + 0.02, 0.006)));
-    [x - w / 2, x + w / 2, ...bars.v.map((b) => x - w / 2 + w * b)].forEach((a) => add(box(f, h, 0.05, "#FFFFFF", a, y, z + 0.02, 0.006)));
-    add(box(w + 0.16, 0.03, 0.14, WHITE, x, y - 0.05, z + 0.07, 0.008));
+  /* Curtains and frame, all of it one thing to tap. */
+  function windowOn(wall, D, x, y, w, h, bars, curtains) {
+    const z = -D / 2, f = 0.05, parts = [box(w, h, 0.012, paneMat, x, y, z + 0.004, 0.002)];
+    [[x, y - f / 2, w + f, f], [x, y + h - f / 2, w + f, f], ...bars.h.map((b) => [x, y + h * b, w, 0.035])].forEach(([a, b, c, d]) => parts.push(box(c, d, 0.05, "#FFFFFF", a, b, z + 0.02, 0.006)));
+    [x - w / 2, x + w / 2, ...bars.v.map((b) => x - w / 2 + w * b)].forEach((a) => parts.push(box(f, h, 0.05, "#FFFFFF", a, y, z + 0.02, 0.006)));
+    parts.push(box(w + 0.16, 0.03, 0.14, WHITE, x, y - 0.05, z + 0.07, 0.008));
+    parts.forEach((m) => { m.castShadow = false; });
+    wall.add(group("window", parts, curtains));
   }
-  function door(wall, D, x) {
+  function door(wall, D, x, item) {
     const z = D / 2;
-    wall.add(box(0.94, 2.08, 0.03, WHITE, x, 0, z - 0.012, 0.004), box(0.82, 2.02, 0.03, WOOD, x, 0, z - 0.028, 0.006), box(0.12, 0.02, 0.04, METAL, x + 0.3, 1.02, z - 0.06, 0.008));
+    wall.add(group(item, box(0.94, 2.08, 0.03, WHITE, x, 0, z - 0.012, 0.004), box(0.82, 2.02, 0.03, WOOD, x, 0, z - 0.028, 0.006), box(0.12, 0.02, 0.04, METAL, x + 0.3, 1.02, z - 0.06, 0.008)));
   }
   function wardrobe(x, z, w, d, h, drawer) {
     const face = x + d / 2, parts = [box(d, h, w, WOOD, x, 0, z, 0.01)];
@@ -194,41 +211,44 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   }
   const bin = (x, z) => group("desk", mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.28, 28, 1, true), mat("#5C6066", { side: THREE.DoubleSide }), x, 0.14, z), rod(0.1, 0.01, "#5C6066", x, 0, z));
 
+  /* From the 360 view and bedroom photo on Leeds' Lupton page. Not in them, so guessed: the door, and every size. */
   function lupton() {
     const W = 2.6, D = 3.5, H = 2.35, s = shell(W, D, H, carpet(W, D, "#3B4048", "#C27A45"));
-    const L = -W / 2, R = W / 2, N = -D / 2, deskY = 0.72, bedX = L + 0.48, bedZ = N + 0.56 + 0.98;
+    const L = -W / 2, R = W / 2, N = -D / 2, deskY = 0.72, bedX = L + 0.48, bedZ = N + 0.56 + 0.98, boardZ = N + 1.08;
     s.room.add(bed(0.9, bedX, bedZ, { duvet: "#F1EFEA", throw: "#7FB2C0", cushion: "#E0A93C" }));
-    s.left.add(board("#A63F2E", L + 0.013, 1.05, bedZ - 0.35, 1.15, 0.9));
+    s.left.add(board("#A63F2E", L + 0.013, 1.05, boardZ, 1.08, 0.9));
     s.room.add(wardrobe(L + 0.31, bedZ + 0.98 + 0.1 + 0.4, 0.78, 0.58, 1.95, 0.36));
 
     /* One desk top runs under the window and turns the corner along the right wall. */
     s.room.add(group("desk",
       top((p, at) => {
-        p.moveTo(...at(L, N)); p.lineTo(...at(R, N)); p.lineTo(...at(R, N + 1.75)); p.lineTo(...at(R - 0.58, N + 1.75));
+        p.moveTo(...at(L, N)); p.lineTo(...at(R, N)); p.lineTo(...at(R, N + 1.8)); p.lineTo(...at(R - 0.58, N + 1.8));
         p.lineTo(...at(R - 0.58, N + 0.95)); p.quadraticCurveTo(...at(R - 0.58, N + 0.54), ...at(R - 0.98, N + 0.54)); p.lineTo(...at(L, N + 0.54)); p.closePath();
       }, 0.032, WOOD, deskY),
-      box(0.54, deskY, 0.72, WOOD, R - 0.28, 0, N + 1.37, 0.006),
-      [0, 1, 2].map((i) => [box(0.018, 0.21, 0.68, "#D6AD7B", R - 0.555, 0.05 + i * 0.22, N + 1.37, 0.004)]),
+      /* The drawers stop short of the wall, where the radiator starts. */
+      box(0.38, deskY, 0.72, WOOD, R - 0.36, 0, N + 1.3, 0.006),
+      [0, 1, 2].map((i) => [box(0.018, 0.21, 0.68, "#D6AD7B", R - 0.555, 0.05 + i * 0.22, N + 1.3, 0.004)]),
       /* The cupboard between the bed head and the desk doubles as the bedside unit. */
       box(0.34, deskY, 0.5, WOOD, L + 0.8, 0, N + 0.26, 0.006), box(0.3, 0.6, 0.016, "#D6AD7B", L + 0.8, 0.06, N + 0.515, 0.004),
-      deskLamp(R - 0.2, deskY + 0.032, N + 0.22, Math.PI * 0.8), box(0.32, 0.018, 0.22, "#8D9399", 0.42, deskY + 0.032, N + 0.33, 0.006),
-      books(L + 0.3, deskY + 0.032, N + 0.12), plant(L + 0.75, deskY + 0.032, N + 0.16, 0.9)));
-    s.room.add(chair(0.42, N + 0.86, 0.35), bin(R - 0.9, N + 0.24));
+      box(0.32, 0.018, 0.22, "#8D9399", 0.42, deskY + 0.032, N + 0.33, 0.006),
+      books(L + 0.12, deskY + 0.032, N + 0.12), plant(L + 0.5, deskY + 0.032, N + 0.16, 0.9)));
+    s.back.add(group("desk", wallLamp(-0.27, 1.48, N)));
+    s.room.add(chair(0.42, N + 0.86, 0.35, "#3E5F8F"), bin(R - 0.72, N + 0.62));
+    radiator(s.right, R, N + 2.05, 1.1);
 
-    const shelfZ = N + 1.0, sw = 0.95;
+    /* Shelves with a closed panel at each end and the wall showing behind them, up to the ceiling. */
+    const shelfZ = N + 1.3, sw = 0.98, deep = 0.32, sx = R - deep / 2 - 0.002;
     s.right.add(group("shelves",
-      box(0.012, 0.72, sw, WOOD, R - 0.008, 1.38, shelfZ, 0.003), [1.38, 1.73, 2.08].map((y) => box(0.26, 0.022, sw, WOOD, R - 0.135, y, shelfZ, 0.004)),
-      [-1, 1].map((k) => box(0.26, 0.72, 0.022, WOOD, R - 0.135, 1.38, shelfZ + (k * sw) / 2, 0.004)),
-      books(R - 0.13, 1.402, shelfZ - 0.4, "z"), books(R - 0.13, 1.752, shelfZ + 0.05, "z"), box(0.2, 0.2, 0.26, "#5C6066", R - 0.14, 1.752, shelfZ - 0.28, 0.01), plant(R - 0.14, 1.402, shelfZ + 0.24, 0.9)));
+      [1.17, 1.6, 2.04].map((y) => box(deep - 0.02, 0.024, sw, WOOD, sx + 0.008, y, shelfZ, 0.004)),
+      [-1, 1].map((k) => box(deep, 1.2, 0.026, WOOD, sx, 1.11, shelfZ + (k * sw) / 2, 0.004)),
+      books(R - 0.15, 1.194, shelfZ - 0.42, "z"), books(R - 0.15, 1.624, shelfZ + 0.1, "z"), box(0.24, 0.2, 0.28, "#5C6066", R - 0.16, 1.624, shelfZ - 0.28, 0.01), plant(R - 0.16, 1.194, shelfZ + 0.28, 0.9)));
 
-    windowOn(s.back, D, 0.42, 0.98, 0.98, 1.05, { h: [0.32], v: [0.5] });
-    s.back.add(rod(0.012, 1.7, METAL, 0, 0, 0));
-    const rail = s.back.children[s.back.children.length - 1];
+    const rail = rod(0.012, 1.5, METAL, 0, 0, 0);
     rail.rotation.z = Math.PI / 2;
-    rail.position.set(0.42, 2.12, N + 0.12);
-    s.back.add(curtain(0.34, 1.28, "#C9713A", -0.18, 0.82, N + 0.12), curtain(0.3, 1.28, "#C9713A", 1.04, 0.82, N + 0.12));
-    door(s.front, D, 0.55);
-    return { ...s, W, D, H, lamp: [R - 0.36, deskY + 0.4, N + 0.36], spots: { bed: [bedX, 0.62, bedZ + 0.1], wardrobe: [L + 0.6, 1.3, bedZ + 1.48], desk: [R - 0.45, 0.8, N + 1.2], shelves: [R - 0.2, 1.75, shelfZ], board: [L + 0.05, 1.5, bedZ - 0.35] }, on: { shelves: s.right, board: s.left } };
+    rail.position.set(0.52, 2.12, N + 0.12);
+    windowOn(s.back, D, 0.5, 0.85, 0.94, 1.18, { h: [0.32], v: [0.5] }, [rail, curtain(0.3, 1.34, "#C9713A", -0.02, 0.77, N + 0.12), curtain(0.28, 1.34, "#C9713A", 1.06, 0.77, N + 0.12)]);
+    door(s.front, D, 0.55, "kitchen");
+    return { ...s, W, D, H, lamp: [-0.85, 1.36, N + 0.32], spots: { bed: [bedX, 0.62, bedZ + 0.1], wardrobe: [L + 0.6, 1.3, bedZ + 1.48], desk: [R - 0.45, 0.8, N + 1.2], shelves: [R - 0.3, 1.7, shelfZ], board: [L + 0.05, 1.5, boardZ], window: [0.5, 1.6, N + 0.05], bath: [0.55, 1.6, D / 2], kitchen: [0.55, 0.8, D / 2] }, on: { shelves: s.right, board: s.left, window: s.back, bath: s.front, kitchen: s.front } };
   }
 
   function stmarks() {
@@ -250,10 +270,10 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     s.room.add(chair(R - 0.8, dz - 0.1, -Math.PI / 2 + 0.25), bin(R - 0.4, dz + 1.15));
     s.right.add(board("#5B6B7C", R - 0.013, 0.95, dz - 0.3, 1.2, 0.62), group("shelves", box(0.32, 0.6, 0.75, WOOD, R - 0.165, 1.65, dz + 0.55, 0.008), box(0.018, 0.54, 0.7, "#D6AD7B", R - 0.33, 1.68, dz + 0.55, 0.004)));
 
-    windowOn(s.back, D, 0.12, 0.45, 0.85, 1.65, { h: [0.42], v: [] });
-    s.back.add(curtain(0.28, 1.95, "#CDBFAE", -0.44, 0.25, N + 0.12), curtain(0.24, 1.95, "#CDBFAE", 0.66, 0.25, N + 0.12));
-    door(s.front, D, 0.15);
-    return { ...s, W, D, H, lamp: [R - 0.36, deskY + 0.4, dz - 0.7], spots: { bed: [bedX, 0.62, bedZ], wardrobe: [L + 0.6, 1.2, N + 0.42], desk: [R - 0.4, 0.8, dz + 0.4], shelves: [L + 0.4, 1.9, bedZ + 0.3], board: [R - 0.05, 1.28, dz - 0.3] }, on: { shelves: s.left, board: s.right } };
+    windowOn(s.back, D, 0.12, 0.45, 0.85, 1.65, { h: [0.42], v: [] }, [curtain(0.28, 1.95, "#CDBFAE", -0.44, 0.25, N + 0.12), curtain(0.24, 1.95, "#CDBFAE", 0.66, 0.25, N + 0.12)]);
+    door(s.front, D, 0.75, "kitchen");
+    door(s.front, D, -0.75, "bath");
+    return { ...s, W, D, H, lamp: [R - 0.36, deskY + 0.4, dz - 0.7], spots: { bed: [bedX, 0.62, bedZ], wardrobe: [L + 0.6, 1.2, N + 0.42], desk: [R - 0.4, 0.8, dz + 0.4], shelves: [L + 0.4, 1.9, bedZ + 0.3], board: [R - 0.05, 1.28, dz - 0.3], window: [0.12, 1.45, N + 0.05], bath: [-0.75, 1.2, D / 2], kitchen: [0.75, 1.2, D / 2] }, on: { shelves: s.left, board: s.right, window: s.back, bath: s.front, kitchen: s.front } };
   }
 
   /* ---------- Light ---------- */
@@ -346,7 +366,9 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
     current.walls.forEach((wall) => {
       const facing = (dir.x * wall.userData.inward.x + dir.z * wall.userData.inward.z) / flat;
       const k = Math.max(0, Math.min(1, (facing + 0.02) / 0.2)), o = k * k * (3 - 2 * k);
-      wall.visible = o > 0.02;
+      /* A hidden wall takes its shadows with it: no curtain shadow on the desk when the curtains aren't showing. */
+      const seen = o > 0.02;
+      if (wall.visible !== seen) { wall.visible = seen; renderer.shadowMap.needsUpdate = true; }
       wall.userData.mats.forEach((m) => {
         const see = o < 0.99;
         if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; }
@@ -375,11 +397,31 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
 
   /* Moves in on one thing, or back out when item is null. */
   function focus(item) {
-    const at = item && current.spots[item];
+    const at = item && current.spots[item], wall = at && current.on[item];
+    /* On a wall that's faded out? Turn the shorter way round until it faces you. */
+    if (wall) {
+      const n = wall.userData.inward, base = Math.atan2(n.x, n.z);
+      if (Math.cos(goal.az - base) < 0.35) {
+        const gap = (a) => Math.atan2(Math.sin(a - goal.az), Math.cos(a - goal.az));
+        goal.az += [gap(base - 0.6), gap(base + 0.6)].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+      }
+    }
     Object.assign(goal, at ? { x: at[0] * 0.45, y: HOME.y + (at[1] - HOME.y) * 0.3, z: at[2] * 0.45, zoom: 0.8 } : { x: HOME.x, y: HOME.y, z: HOME.z, zoom: 1 });
     draw();
   }
   function turn(by) { goal.az += by; draw(); }
+  /* Follows the scroll: p runs through the stops, 0 at the first, 1 at the second and so on. */
+  function track(stops, p) {
+    const i = Math.max(0, Math.min(stops.length - 2, Math.floor(p))), t = Math.max(0, Math.min(1, p - i)), k = t * t * (3 - 2 * t);
+    const pose = ({ az, item }) => {
+      const at = item && current.spots[item];
+      return at ? { az, x: at[0] * 0.45, y: HOME.y + (at[1] - HOME.y) * 0.3, z: at[2] * 0.45, zoom: 0.8 } : { az, x: HOME.x, y: HOME.y, z: HOME.z, zoom: 1 };
+    };
+    const a = pose(stops[i]), b = pose(stops[i + 1]);
+    Object.keys(a).forEach((key) => { goal[key] = a[key] + (b[key] - a[key]) * k; });
+    goal.el = HOME.el;
+    draw();
+  }
 
   /* ---------- Touch and mouse ----------
      Sideways turns the room. An up or down swipe is left to the page (touch-action in the CSS). */
@@ -426,5 +468,6 @@ window.createRoom = function (THREE, canvas, { onPick, onView, calm }) {
   if (window.ResizeObserver) new ResizeObserver(() => { draw(); }).observe(canvas); else window.addEventListener("resize", draw);
   canvas.addEventListener("webglcontextrestored", () => { renderer.shadowMap.needsUpdate = true; draw(); });
 
-  return { show, turn, focus, setDark, draw };
-};
+  function dispose() { cancelAnimationFrame(frame); renderer.dispose(); }
+  return { show, turn, focus, track, setDark, draw, dispose };
+}
