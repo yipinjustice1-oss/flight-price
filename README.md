@@ -24,7 +24,7 @@ on the map and is built for phones first.
   were opened and checked on 24 Dec 2026. To change one, edit `animated/src/lib/links.ts`.
 
 The page is animated: headlines and pins arrive as you scroll, a strip of prices moves (it has a stop button),
-and the room turns as you scroll past it. With reduced motion turned on in a phone or computer, nothing moves.
+and the room is yours to turn by dragging, swiping or using the arrows. With reduced motion turned on in a phone or computer, nothing moves.
 
 ## Changing the page
 

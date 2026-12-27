@@ -125,8 +125,8 @@
 .story { padding-top: clamp(96px, 13vw, 200px); }
 .story-head { padding-inline: var(--gutter); }
 .story-head .seg { justify-self: end; }
-.story-frame { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); height: calc(100svh - 56px); min-height: 520px; background: var(--bg-secondary); }
-.stage { position: relative; order: 2; min-width: 0; overflow: hidden; }
+.story-frame { background: var(--bg-secondary); }
+.stage { position: relative; height: clamp(340px, 60svh, 620px); overflow: hidden; scroll-margin-top: -8px; }
 /* Sideways swipes turn the room; up and down still scroll the page. */
 .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: grab; }
 .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
@@ -140,12 +140,10 @@
 .spot.off { opacity: 0; visibility: hidden; }
 .turns { position: absolute; inset: auto 20px 20px; display: flex; justify-content: space-between; pointer-events: none; }
 .turns button { pointer-events: auto; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 6px rgb(0 0 0 / .18); }
-.beats { position: relative; order: 1; }
-.beat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 18px; padding-left: var(--gutter); }
-.beat h3 { font: 800 clamp(2.1rem, 3.9vw, 3.9rem)/1.02 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
+.beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 32px; padding: 28px var(--gutter); }
+.beat { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 0; }
+.beat h3 { font: 800 26px/1.02 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
 .beat p { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; max-width: 34ch; }
-.story-line { position: absolute; inset: auto 0 0; height: 4px; }
-.story-line i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
 .story > .chips { padding: 24px var(--gutter) 0; }
 
 /* The shopping sheet */
@@ -256,11 +254,8 @@ td small { display: block; color: var(--text-muted); font-size: 14px; }
 
   .block-head { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .story-head .seg { justify-self: stretch; }
-  .story-frame { display: block; height: auto; min-height: 0; }
-  .stage { position: sticky; top: 48px; z-index: 3; height: 46svh; background: var(--bg-secondary); }
-  .beat { position: static; min-height: 44svh; padding: 28px var(--gutter); gap: 14px; }
-  .beat:last-child { min-height: 34svh; }
-  .story-line { display: none; }
+  /* Low enough to fit between the top bar and an open pop-up. The page keeps 64px free above a target, so this takes 16 back. */
+  .stage { height: 46svh; scroll-margin-top: -16px; }
   .story > .chips { margin: 0; padding-top: 18px; }
   .sheet { inset: auto 0 0; width: auto; max-height: calc(54svh - 48px); min-height: 40svh; border-radius: 24px 24px 0 0; padding: 22px var(--gutter) max(16px, env(safe-area-inset-bottom)); }
 
@@ -298,13 +293,7 @@ td small { display: block; color: var(--text-muted); font-size: 14px; }
 }
 
 /* ---------- Reduced motion ----------
-   Nothing loops, pins, scrubs or rolls. The script side checks the same setting. */
-.story.calm .story-frame { display: block; height: auto; }
-.story.calm .stage { position: relative; top: 0; height: clamp(340px, 60svh, 620px); }
-.story.calm .beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 32px; padding: 28px var(--gutter); }
-.story.calm .beat { position: static; min-height: 0; padding: 18px 0; justify-content: flex-start; gap: 10px; }
-.story.calm .beat h3 { font-size: 26px; }
-.story.calm .story-line { display: none; }
+   Nothing loops, scrubs or rolls. The script side checks the same setting. */
 .still *, .still *::before { animation: none !important; transition: none !important; }
 .still .marquee-view { overflow-x: auto; }
 .still .marquee-stop, .still .marquee ul + ul { display: none; }
