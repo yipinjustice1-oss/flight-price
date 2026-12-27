@@ -1,23 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TextReveal } from "../motion/TextReveal";
 import { Segmented } from "../Segmented";
 import { ShopSheet, itemHere } from "../ShopSheet";
-import { calmNow, useCalm, usePhone } from "../../lib/env";
+import { calmNow, usePhone } from "../../lib/env";
 import { HALLS, hallName } from "../../lib/format";
 import { ROOM_ITEMS, type Hall, type ItemId } from "../../lib/room-items";
-import type { RoomView, Stop } from "../../lib/room";
+import type { RoomView } from "../../lib/room";
 
-/* One full turn of the room, stopping at the things worth knowing before you fly. */
-const TURN = Math.PI * 2, HOME = 0.62;
-const STOPS: Stop[] = [{ az: HOME, item: null }, { az: HOME + 0.25, item: "bed" }, { az: -0.3, item: "desk" }, { az: -2.8, item: "kitchen" }, { az: HOME - TURN, item: null }];
 const BEATS: { item: ItemId | null; title: string; text?: string }[] = [
-  { item: null, title: "Your room, before you land.", text: "Bed, desk, chair, shelves, wardrobe and curtains are already there. Scroll to walk round it." },
+  { item: null, title: "Your room, before you land.", text: "Bed, desk, chair, shelves, wardrobe and curtains are already there. Drag or swipe it sideways to look round." },
   { item: "bed", title: "Bring your own bedding." },
   { item: "desk", title: "Your plugs already fit." },
   { item: "kitchen", title: "The kitchen comes empty." },
-  { item: null, title: "Now you turn it.", text: "Swipe the room sideways, or tap a plus sign to see what comes with it and where to buy what doesn't." },
+  { item: null, title: "Tap a plus sign.", text: "You'll see what comes with it and where to buy what doesn't." },
 ];
 const ITEMS = Object.keys(ROOM_ITEMS) as ItemId[];
 const FOOT: Record<Hall, string> = {
@@ -26,8 +21,8 @@ const FOOT: Record<Hall, string> = {
 };
 
 export function RoomStory({ dark }: { dark: boolean }) {
-  const calm = useCalm(), phone = usePhone();
-  const root = useRef<HTMLElement>(null), frame = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const phone = usePhone();
+  const root = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<RoomView | null>(null), spots = useRef<Partial<Record<ItemId, HTMLButtonElement | null>>>({}), opener = useRef<HTMLElement | null>(null);
   const [hall, setHall] = useState<Hall>("lupton"), [item, setItem] = useState<ItemId | null>(null), [state, setState] = useState<"wait" | "ready" | "none">("wait"), [near, setNear] = useState(false);
   const live = useRef({ item, dark, hall });
@@ -70,33 +65,25 @@ export function RoomStory({ dark }: { dark: boolean }) {
       v.setDark(live.current.dark);
       if (live.current.item) v.focus(live.current.item);
       setState("ready");
-      ScrollTrigger.update();
     }).catch(() => { if (!gone) setState("none"); });
     return () => { gone = true; view.current?.dispose(); view.current = null; };
   }, [near, open, close]);
   useEffect(() => { view.current?.setDark(dark); }, [dark]);
   useEffect(() => { view.current?.show(hall); }, [hall]);
 
-  /* The scroll story. */
-  useLayoutEffect(() => {
-    if (calm) return;
-    const last = STOPS.length - 1;
-    const follow = (p: number) => { if (!live.current.item) view.current?.track(STOPS, p * last); };
-    const ctx = gsap.context(() => {
-      const beats = gsap.utils.toArray<HTMLElement>(".beat");
-      if (phone) {
-        /* No pin: the room is only sticky, and the notes scroll past under it as normal text. */
-        const first = beats[0], end = beats[last];
-        ScrollTrigger.create({ trigger: first, start: "center 78%", endTrigger: end, end: "center 78%", scrub: true, onUpdate: (s) => follow(s.progress) });
-        return;
-      }
-      gsap.set(beats.slice(1), { autoAlpha: 0, yPercent: 40 });
-      const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: frame.current, start: "top 56px", end: () => `+=${innerHeight * 0.75 * last}`, pin: true, scrub: 1, invalidateOnRefresh: true, onLeave: () => close(), onLeaveBack: () => close() }, onUpdate: () => follow(tl.progress()) });
-      for (let i = 0; i < last; i++) tl.to(beats[i], { autoAlpha: 0, yPercent: -40, duration: 0.3 }, i + 0.3).to(beats[i + 1], { autoAlpha: 1, yPercent: 0, duration: 0.3 }, i + 0.5);
-      tl.to(".story-line > i", { scaleX: 1, duration: last }, 0);
-    }, root);
-    return () => ctx.revert();
-  }, [calm, phone, close]);
+  /* The room scrolls past like the rest of the page, so an open pop-up closes once the section is out of sight. */
+  useEffect(() => {
+    const gone = new IntersectionObserver((es) => { if (!es[es.length - 1].isIntersecting) close(); });
+    gone.observe(root.current!);
+    return () => gone.disconnect();
+  }, [close]);
+
+  /* Something was picked: bring the room back under the top bar if it has scrolled away, or on a phone if the pop-up would cover it. */
+  useEffect(() => {
+    if (!item) return;
+    const at = stage.current!.getBoundingClientRect(), bar = phone ? 48 : 56;
+    if (at.top < bar - 8 || (phone && at.top > bar + 8)) stage.current!.scrollIntoView({ block: "start", behavior: calmNow() ? "auto" : "smooth" });
+  }, [item, phone]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(true); };
@@ -109,18 +96,16 @@ export function RoomStory({ dark }: { dark: boolean }) {
   const tap = (it: ItemId, b: HTMLElement) => {
     if (it === item) return close();
     open(it, b);
-    /* On a phone, bring the room back above the sheet so the thing you tapped stays in view. */
-    if (phone && stage.current!.getBoundingClientRect().top < 0) stage.current!.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
   };
   const still = `./img/room-${hall}-${dark ? "dark" : "light"}.jpg`;
 
   return (
-    <section id="room" ref={root} className={calm ? "story calm" : "story"} aria-labelledby="h-room">
+    <section id="room" ref={root} className="story" aria-labelledby="h-room">
       <div className="block-head story-head">
         <TextReveal id="h-room" className="title" text="The room, in 3D." />
         <Segmented label="Show the room at" value={hall} options={HALLS.map((h) => [h.id as Hall, hallName(h)] as [Hall, string])} onChange={(h) => { close(); setHall(h); }} />
       </div>
-      <div className="story-pin"><div ref={frame} className="story-frame">
+      <div className="story-frame">
         <div ref={stage} className={state === "ready" ? "stage ready" : "stage"}>
           <canvas ref={canvas} role="img" aria-label="3D model of a student bedroom with a bed, wardrobe, desk, shelves, noticeboard, window and door" />
           {state !== "ready" && <img src={still} alt="" loading="lazy" width="1048" height="1000" />}
@@ -141,8 +126,7 @@ export function RoomStory({ dark }: { dark: boolean }) {
             </div>
           ))}
         </div>
-        <div className="story-line" aria-hidden="true"><i /></div>
-      </div></div>
+      </div>
       <div className="chips story-chips" role="group" aria-label="Things in the room">{ITEMS.map((it) => <button key={it} type="button" aria-expanded={it === item} aria-haspopup="dialog" onClick={(e) => tap(it, e.currentTarget)}>{ROOM_ITEMS[it].name}</button>)}</div>
       <p className="footnote gutter">{FOOT[hall]}</p>
       <ShopSheet item={item} hall={hall} onClose={() => close(true)} />

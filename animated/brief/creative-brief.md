@@ -28,7 +28,7 @@ Display: Schibsted Grotesk 800, tracking -0.035em. Body: Instrument Sans. Both s
 |---|---|---|---|
 | 1 | Around Lupton: the map, edge to edge | Headline words rise out of a mask. Pins land nearest first, distance rings open. The sticker drifts with the scroll | Same, map on the first screen |
 | 2 | Price strip | Seamless marquee of real prices, with a pause button | Same, slower |
-| 3 | The room, in 3D | Pinned. Scrolling turns the room once and stops at the bed, desk and kitchen, saying what to bring. Then it is yours to turn | No pin: the room sticks to the top and the notes scroll past under it |
+| 3 | The room, in 3D | Not pinned (changed 28 Dec): it scrolls past like any section, with the notes underneath. Drag it or use the arrows to turn it | Same, swipe sideways to turn it |
 | 4 | Currency converter | Digits roll like an odometer as you type | Same |
 | 5 | Train and coach prices | Best prices roll in, rows follow one after another | Same, stacked rows |
 | 6 | Useful links | Rows rise in, arrow slides on hover | Rows only |

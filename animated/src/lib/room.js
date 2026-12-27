@@ -410,18 +410,6 @@ export function createRoom(canvas, { onPick, onView, calm }) {
     draw();
   }
   function turn(by) { goal.az += by; draw(); }
-  /* Follows the scroll: p runs through the stops, 0 at the first, 1 at the second and so on. */
-  function track(stops, p) {
-    const i = Math.max(0, Math.min(stops.length - 2, Math.floor(p))), t = Math.max(0, Math.min(1, p - i)), k = t * t * (3 - 2 * t);
-    const pose = ({ az, item }) => {
-      const at = item && current.spots[item];
-      return at ? { az, x: at[0] * 0.45, y: HOME.y + (at[1] - HOME.y) * 0.3, z: at[2] * 0.45, zoom: 0.8 } : { az, x: HOME.x, y: HOME.y, z: HOME.z, zoom: 1 };
-    };
-    const a = pose(stops[i]), b = pose(stops[i + 1]);
-    Object.keys(a).forEach((key) => { goal[key] = a[key] + (b[key] - a[key]) * k; });
-    goal.el = HOME.el;
-    draw();
-  }
 
   /* ---------- Touch and mouse ----------
      Sideways turns the room. An up or down swipe is left to the page (touch-action in the CSS). */
@@ -469,5 +457,5 @@ export function createRoom(canvas, { onPick, onView, calm }) {
   canvas.addEventListener("webglcontextrestored", () => { renderer.shadowMap.needsUpdate = true; draw(); });
 
   function dispose() { cancelAnimationFrame(frame); renderer.dispose(); }
-  return { show, turn, focus, track, setDark, draw, dispose };
+  return { show, turn, focus, setDark, draw, dispose };
 }

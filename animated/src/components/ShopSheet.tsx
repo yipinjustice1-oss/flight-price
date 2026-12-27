@@ -34,7 +34,7 @@ function Body({ item, hall, onClose }: { item: ItemId; hall: Hall; onClose(): vo
   );
 }
 
-/* Sits outside the page's flow, so the pinned room can't trap it. */
+/* Sits outside the page's flow, so nothing in the room section can clip it. */
 export function ShopSheet({ item, hall, onClose }: { item: ItemId | null; hall: Hall; onClose(): void }) {
   return createPortal(<AnimatePresence>{item && <Body key="sheet" item={item} hall={hall} onClose={onClose} />}</AnimatePresence>, document.body);
 }
