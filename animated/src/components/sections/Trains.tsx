@@ -24,6 +24,12 @@ export function Trains({ data, failed, fx }: { data: TrainData | null; failed: b
     const diff = past.length ? best - past[past.length - 1] : 0;
     return Math.abs(diff) >= 0.01 ? `${diff < 0 ? "down" : "up"} ${money(Math.abs(diff), "GBP")} since the last lookup` : fx.quote ? `about ${sgd(best)}` : "";
   };
+  /* On many routes the lookup only returns trains around one time of day, so say which ones this covers. */
+  const span = (m: Mode) => {
+    if (m !== "train") return "";
+    const times = s!.journeys.filter((j) => j.mode === m).map((j) => j.depTime).sort(), first = parseLocal(times[0]), last = parseLocal(times[times.length - 1]);
+    return first && last ? `, leaving ${fmtTime(first)} to ${fmtTime(last)}` : "";
+  };
   const row = (j: Journey, i: number) => {
     const dep = parseLocal(j.depTime), arr = parseLocal(j.arrTime), name = j.company || MODE_NAMES[j.mode], link = safe(j.link);
     const next = dep && arr && isoDate(arr) !== isoDate(dep) ? ` ${fmtDay(arr)}` : "";
@@ -50,7 +56,7 @@ export function Trains({ data, failed, fx }: { data: TrainData | null; failed: b
       {run?.status === "error" && <p className="notice">The last lookup didn't work. {String(run.message || "").replace(/\.+$/, "")}.</p>}
       {s ? (
         <>
-          <dl className="bests">{modes.map((m) => <div key={m}><dt>Cheapest {MODE_NAMES[m].toLowerCase()}</dt><dd><OdometerNumber value={money(cheapest(s, m), "GBP")} roll /><small>{move(m)}</small></dd></div>)}</dl>
+          <dl className="bests">{modes.map((m) => <div key={m}><dt>Cheapest {MODE_NAMES[m].toLowerCase()}{span(m)}</dt><dd><OdometerNumber value={money(cheapest(s, m), "GBP")} roll /><small>{move(m)}</small></dd></div>)}</dl>
           <RiseGroup when={`${key}${active}${all}`}>
             <table>
               <thead><tr><th scope="col">Travel with</th><th scope="col">Leaves</th><th scope="col">Arrives</th><th scope="col">Journey</th><th scope="col" className="num">Price</th><th scope="col" className="num">In SGD</th></tr></thead>
@@ -58,7 +64,7 @@ export function Trains({ data, failed, fx }: { data: TrainData | null; failed: b
             </table>
           </RiseGroup>
           {list.length > ROWS && <button type="button" className="more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length} options`}</button>}
-          <p className="footnote">Checked {fmtStamp(s.fetchedAt)} for {peopleText(s.people)}, one way, total price. No railcard is applied.</p>
+          <p className="footnote">Checked {fmtStamp(s.fetchedAt)} for {peopleText(s.people)}, one way, total price. No railcard is applied.{modes.includes("train") && " Only trains around one time of day are listed: for later ones, look up the route again with an earliest departure."}</p>
         </>
       ) : <p className="footnote">{failed ? "Saved lookups couldn't be loaded." : data ? "No lookups saved yet. Press the button, choose Run workflow, then pick the two places and the date. Prices show here about a minute later." : "Loading saved lookups…"}</p>}
     </section>
