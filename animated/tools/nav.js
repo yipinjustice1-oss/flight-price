@@ -1,6 +1,6 @@
 const src = new URLSearchParams(location.search).get("src") || "../dist/index.html", o = document.getElementById("o");
 const say = (...t) => { o.textContent += t.join(" ") + "\n"; }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const SIZES = [[320, 640, ""], [360, 740, ""], [412, 860, ""], [412, 860, "?still=1"], [620, 800, ""], [621, 800, ""], [820, 900, ""], [1280, 800, ""]];
+const p = new URLSearchParams(location.search), SIZES = [[320, 640, ""], [360, 740, ""], [412, 860, ""], [412, 860, "?still=1"], [620, 800, ""], [621, 800, ""], [820, 900, ""], [1280, 800, ""]].slice(+(p.get("from") || 0), +(p.get("to") || 8));
 async function one([W, H, q]) {
   const f = document.createElement("iframe");
   f.style.cssText = `width:${W}px;height:${H}px`;
@@ -22,7 +22,7 @@ async function one([W, H, q]) {
     for (let i = 0; i < 60 && still < 6; i++) { await wait(80); still = w.scrollY === last ? still + 1 : 0; last = w.scrollY; }
     await wait(900);
     const s = d.querySelector(links[id].getAttribute("href")), h = s.querySelector("h1, h2"), b = h.getBoundingClientRect(), on = d.querySelector(".jump [aria-current]")?.textContent;
-    const good = b.top >= bar.bottom && b.bottom < H && on === links[id].textContent && Math.abs(d.querySelector(".bar").getBoundingClientRect().top) < 1;
+    const good = b.top >= bar.bottom && b.top <= bar.bottom + 60 && b.bottom < H && on === links[id].textContent && Math.abs(d.querySelector(".bar").getBoundingClientRect().top) < 1;
     ok &&= good;
     lines.push(`${good ? "" : "BAD "}${on} "${h.textContent}" ${Math.round(b.top)}-${Math.round(b.bottom)}`);
   }
