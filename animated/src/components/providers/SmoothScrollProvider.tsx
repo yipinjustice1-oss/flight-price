@@ -16,7 +16,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
     if (!el) return;
-    const t = setTimeout(() => { ScrollTrigger.refresh(); window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 56); }, 60);
+    const t = setTimeout(() => { ScrollTrigger.refresh(); el.scrollIntoView(); }, 60);
     return () => clearTimeout(t);
   }, []);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     document.fonts?.ready.then(measure);
     window.addEventListener("load", measure);
     if (calm) return () => window.removeEventListener("load", measure);
-    const lenis = new Lenis({ anchors: { offset: -56 }, lerp: 0.12 });
+    const lenis = new Lenis({ anchors: true, lerp: 0.12 });
     const tick = (time: number) => lenis.raf(time * 1000);
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(tick);

@@ -20,7 +20,7 @@ export function Money({ fx }: { fx: Fx }) {
     : `${CURRENCIES[from].sign}1 is about ${CURRENCIES[to].sign}${convert(q, 1, from, to).toFixed(4)}. ${fx.saved ? "Today's rate couldn't be loaded, so this is the last one saved, from" : "Rate from"} ${q.date.length > 10 ? fmtStamp(q.date) : fmtDay(parseLocal(q.date)!)}.`;
   return (
     <section id="converter" className="block" aria-labelledby="h-converter">
-      <div className="block-head"><TextReveal id="h-converter" className="title" text="What is that in real money?" /><p className="lede">{note}</p></div>
+      <div className="block-head"><TextReveal id="h-converter" className="title" text="Currency converter." /><p className="lede">{note}</p></div>
       <div className="fx">
         <div className="fx-side">
           <label htmlFor="fxAmount">You have</label>

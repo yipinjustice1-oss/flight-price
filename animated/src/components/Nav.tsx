@@ -18,7 +18,7 @@ export function Nav() {
   return (
     <>
       <header className="bar"><a href="#top" className="font-display">Covenant of the Cheap</a></header>
-      {/* At the top on a computer, by your thumb on a phone. */}
+      {/* In the bar at every size. On a phone the links take the place of the name. */}
       <nav className="jump" aria-label="Sections">
         {SECTIONS.map(([id, name]) => (
           <a key={id} href={`#${id}`} aria-current={here === id ? "true" : undefined}>
