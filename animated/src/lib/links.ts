@@ -1,4 +1,4 @@
-/* Official pages, all opened and checked on 24 Dec 2026. */
+/* Official pages, except bustimes.org: West Yorkshire Metro's own live bus page answered some visitors with a 403. Checked on 27 Dec 2026. */
 export const LINK_GROUPS = [
   {
     "name": "Getting around",
@@ -24,9 +24,9 @@ export const LINK_GROUPS = [
         "note": "First Bus fares for students in West Yorkshire"
       },
       {
-        "url": "https://www.wymetro.com/buses/your-next-bus/",
+        "url": "https://bustimes.org/localities/headingley",
         "title": "Live bus times",
-        "note": "Look up any stop in West Yorkshire"
+        "note": "Pick a stop in Headingley, or search for any other"
       }
     ]
   },

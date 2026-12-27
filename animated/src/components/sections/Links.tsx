@@ -5,7 +5,7 @@ import { LINK_GROUPS } from "../../lib/links";
 export function Links() {
   return (
     <section id="links" className="block" aria-labelledby="h-links">
-      <div className="block-head"><TextReveal id="h-links" className="title" text="Useful links." /><p className="lede">Official pages to apply, register and check.</p></div>
+      <div className="block-head"><TextReveal id="h-links" className="title" text="Useful links." /><p className="lede">Pages to apply, register and check.</p></div>
       <RiseGroup>
         {LINK_GROUPS.map((g) => (
           <div className="link-group" key={g.name}>

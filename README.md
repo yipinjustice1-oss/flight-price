@@ -20,8 +20,11 @@ on the map and is built for phones first.
   prices" → Run workflow, then pick the places and the date (like `2027-02-13`). Each run uses
   one search and saves the result to `data/trains.json`. To add a place, add its Omio id to `PLACES`
   in `scripts/fetch_trains.py` and its name to both lists in `.github/workflows/check-trains.yml`.
-- **Useful links.** Official pages for the railcard, buses, the university, doctors and settling in. All
-  were opened and checked on 24 Dec 2026. To change one, edit `animated/src/lib/links.ts`.
+- **Useful links.** Official pages for the railcard, buses, the university, doctors and settling in. Live
+  bus times use bustimes.org, which isn't official, because West Yorkshire Metro's own page answered
+  the site's owner with a 403. All were checked on 27 Dec 2026. To change one, edit
+  `animated/src/lib/links.ts`. Company names in the price table go to each company's own site (`SITES` in
+  `Trains.tsx`), because the links Omio gives with a lookup stop working within days.
 
 The page is animated: headlines and pins arrive as you scroll, a strip of prices moves (it has a stop button),
 and the room is yours to turn by dragging, swiping or using the arrows. With reduced motion turned on in a phone or computer, nothing moves.

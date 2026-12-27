@@ -9,7 +9,8 @@ import { fmtDay, fmtDuration, fmtStamp, fmtTime, isoDate, parseLocal } from "../
 
 const ROWS = 6;
 const RUN = "https://github.com/yipinjustice1-oss/flight-price/actions/workflows/check-trains.yml";
-const safe = (link?: string) => (/^https:\/\/([a-z0-9-]+\.)*omio\.(com|co\.uk)\//.test(link || "") ? link : undefined);
+/* Each company's own site. The links saved with a lookup stop working within days, so they aren't used. A company that isn't here shows as plain text. */
+const SITES: Record<string, string> = { "London North Eastern Railway": "https://www.lner.co.uk/", "National Express": "https://www.nationalexpress.com/en", FlixBus: "https://www.flixbus.co.uk/" };
 
 export function Trains({ data, failed, fx }: { data: TrainData | null; failed: boolean; fx: Fx }) {
   const [key, setKey] = useState(""), [mode, setMode] = useState<Mode | "all">("all"), [all, setAll] = useState(false);
@@ -25,7 +26,7 @@ export function Trains({ data, failed, fx }: { data: TrainData | null; failed: b
     return Math.abs(diff) >= 0.01 ? `${diff < 0 ? "down" : "up"} ${money(Math.abs(diff), "GBP")} since the last lookup` : fx.quote ? `about ${sgd(best)}` : "";
   };
   const row = (j: Journey, i: number) => {
-    const dep = parseLocal(j.depTime), arr = parseLocal(j.arrTime), name = j.company || MODE_NAMES[j.mode], link = safe(j.link);
+    const dep = parseLocal(j.depTime), arr = parseLocal(j.arrTime), name = j.company || MODE_NAMES[j.mode], link = SITES[name];
     const next = dep && arr && isoDate(arr) !== isoDate(dep) ? ` ${fmtDay(arr)}` : "";
     return (
       <tr key={`${j.depTime}${j.arrTime}${j.arrStation}${i}`} data-rise>
